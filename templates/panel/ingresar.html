@@ -1,0 +1,35 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Iniciar sesión{% endblock %}
+{% block clase_principal %}acceso{% endblock %}
+
+{% block contenido %}
+  <section class="acceso-tarjeta" aria-labelledby="titulo-acceso">
+    <h1 id="titulo-acceso">Iniciar sesión</h1>
+
+    <form method="post" action="{% url 'ingresar' %}">
+      {% csrf_token %}
+
+      {% if next %}
+        <input type="hidden" name="next" value="{{ next }}">
+      {% endif %}
+
+      {% if form.non_field_errors %}
+        <div class="aviso-error" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="campo">
+        {{ form.username.label_tag }}
+        {{ form.username }}
+        {{ form.username.errors }}
+      </div>
+
+      <div class="campo">
+        {{ form.password.label_tag }}
+        {{ form.password }}
+        {{ form.password.errors }}
+      </div>
+
+      <button class="boton-principal" type="submit">Ingresar</button>
+    </form>
+  </section>
+{% endblock %}

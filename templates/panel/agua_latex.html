@@ -1,0 +1,92 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+  <nav class="alistamiento-nav" aria-label="Agua látex">
+    <a href="{% url 'inicio' %}">Inicio</a>
+    {% if perms.produccion.view_recepcionagualatex and perms.produccion.view_entregaagualatex %}
+      <a href="{% url 'agua_latex:seguimiento' %}"{% if pantalla == "seguimiento" %} aria-current="page"{% endif %}>Seguimiento de Agua látex</a>
+    {% endif %}
+    {% if perms.produccion.add_recepcionagualatex %}
+      <a href="{% url 'agua_latex:recibir' %}"{% if pantalla == "recibir" %} aria-current="page"{% endif %}>Recibir de Rematada</a>
+    {% endif %}
+    {% if perms.produccion.add_entregaagualatex %}
+      <a href="{% url 'agua_latex:entregar' %}"{% if pantalla == "entregar" %} aria-current="page"{% endif %}>Entregar a Enmasillado</a>
+    {% endif %}
+  </nav>
+
+  <div class="panel-cabecera alistamiento-titulo"><h1>{{ titulo }}</h1></div>
+  {% for mensaje in messages %}
+    <p class="alistamiento-aviso" role="status">{{ mensaje }}</p>
+  {% endfor %}
+
+  {% if formulario %}
+    <form method="post" class="alistamiento-caja alistamiento-formulario">
+      {% csrf_token %}
+      {{ formulario.non_field_errors }}
+      {% for campo in formulario %}
+        <div class="campo">
+          {{ campo.label_tag }}
+          {{ campo }}
+          {{ campo.errors }}
+          {% if campo.name == "rematada" or campo.name == "recepcion" %}
+            {% include "panel/resumen_lote.html" %}
+          {% endif %}
+          {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
+        </div>
+      {% endfor %}
+      <button class="boton-principal" type="submit">Guardar</button>
+    </form>
+  {% else %}
+    <section class="alistamiento-caja alistamiento-tablero">
+      <form method="get" class="alistamiento-filtros">
+        <div class="campo">
+          <label for="buscar-agua">Lote, orden o persona que enrolló</label>
+          <input id="buscar-agua" type="search" name="q" value="{{ busqueda }}">
+        </div>
+        <button class="boton-principal" type="submit">Buscar</button>
+      </form>
+
+      <dl class="alistamiento-resumen">
+        <div><dt>Recibidas en Agua látex</dt><dd>{{ totales.recibidas }}</dd></div>
+        <div><dt>Enviadas a Enmasillado</dt><dd>{{ totales.para_enmasillado }}</dd></div>
+        <div><dt>Por confirmar desde Rematada</dt><dd>{{ totales.pendientes_confirmar }}</dd></div>
+        <div><dt>Por enviar a Enmasillado</dt><dd>{{ totales.pendientes_entregar }}</dd></div>
+      </dl>
+
+      <div class="alistamiento-tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>Lote</th><th>Fecha de Enrollado</th><th>Enrollado por</th><th>Medida y material</th>
+              <th>Enviadas a Agua látex</th><th>Recibidas</th><th>Por confirmar</th>
+              <th>A Enmasillado</th><th>Por enviar</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for lote in lotes %}
+              <tr data-estado="{% if lote.por_confirmar == 0 and lote.por_entregar == 0 %}completa{% elif lote.en_agua == 0 %}critica{% else %}parcial{% endif %}">
+                <td>{{ lote.codigo_lote }}{% if lote.orden_id %}<br><small>{{ lote.orden.numero }}</small>{% endif %}</td>
+                <td>{{ lote.fecha|date:"d/m/Y" }}</td>
+                <td>{{ lote.enrollado_por }}</td>
+                <td>{{ lote.tamano_bomba }} · {{ lote.tipo_neumatico }}</td>
+                <td>{{ lote.a_agua }}</td><td>{{ lote.en_agua }}</td><td>{{ lote.por_confirmar }}</td>
+                <td>{{ lote.a_enmasillado }}</td><td>{{ lote.por_entregar }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="9">No hay lotes para esta búsqueda.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if lotes.has_other_pages %}
+        <nav class="alistamiento-nav" aria-label="Páginas de Agua látex">
+          {% if lotes.has_previous %}<a href="{% querystring pagina=lotes.previous_page_number %}">Anterior</a>{% endif %}
+          <span>Página {{ lotes.number }} de {{ lotes.paginator.num_pages }}</span>
+          {% if lotes.has_next %}<a href="{% querystring pagina=lotes.next_page_number %}">Siguiente</a>{% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

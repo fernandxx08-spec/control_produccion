@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titulo %}Inicio{% endblock %} | ARCUEROS CONTROL</title>
+    <style>
+        :root { --azul: #14283f; --verde: #08765c; --borde: #dce5ec; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f1f5f8; color: #1f3042; font: 16px/1.5 system-ui, sans-serif; }
+        header { padding: 20px clamp(16px, 5vw, 48px); background: var(--azul); color: white; font-size: 1.25rem; font-weight: 750; }
+        nav { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 12px clamp(16px, 5vw, 48px); background: #203c57; }
+        nav a { color: white; }
+        main { width: min(1200px, calc(100% - 24px)); margin: 24px auto; padding: clamp(16px, 4vw, 32px); overflow-x: auto; background: white; border: 1px solid var(--borde); border-radius: 14px; box-shadow: 0 4px 16px #14283f0d; }
+        h1 { margin: 0 0 16px; color: var(--azul); font-size: clamp(1.5rem, 4vw, 2rem); }
+        table { width: 100%; margin-top: 16px; border-collapse: collapse; }
+        th, td { padding: 12px; border-bottom: 1px solid var(--borde); text-align: left; }
+        th { background: #eaf0f6; white-space: nowrap; }
+        tbody tr:nth-child(even) { background: #f7f9fc; }
+        .acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+        .accion, button { display: inline-block; padding: 9px 14px; border: 0; border-radius: 8px; background: var(--verde); color: white; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
+        .accion:hover, button:hover { background: #065b47; }
+        a:focus-visible, button:focus-visible { outline: 3px solid #3784dc; outline-offset: 3px; }
+        form { max-width: 440px; }
+        label { display: block; font-weight: 650; }
+        input:not([type="hidden"]), select { width: 100%; margin-top: 4px; padding: 9px 12px; border: 1px solid #8c9eae; border-radius: 8px; font: inherit; }
+        .helptext { color: #4a5d70; font-size: .875rem; }
+        .errorlist, .error, td strong { color: #9d2a20; }
+    </style>
+</head>
+<body>
+    <header>ARCUEROS CONTROL</header>
+    <nav aria-label="Navegación principal">
+        {% if perms.inventario.view_materiaprima %}<a href="{% url 'resumen_inventario' %}">Materias primas</a>{% endif %}
+        {% if perms.inventario.view_balon %}<a href="{% url 'resumen_balones' %}">Balones terminados</a>{% endif %}
+        {% if request.user.is_staff and perms.produccion.view_ordenproduccion %}<a href="{% url 'admin:produccion_ordenproduccion_changelist' %}">Órdenes de producción</a>{% endif %}
+    </nav>
+    <main>
+        {% for mensaje in messages %}<p role="status" class="{{ mensaje.tags }}">{{ mensaje }}</p>{% endfor %}
+        {% block contenido %}{% endblock %}
+    </main>
+</body>
+</html>

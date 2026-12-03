@@ -1,0 +1,189 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+  <nav class="alistamiento-nav" aria-label="Órdenes de producción">
+    <a href="{% url 'inicio' %}">Inicio</a>
+    {% if perms.produccion.view_ordenproduccion %}
+      <a href="{% url 'ordenes:seguimiento' %}"{% if not formulario and not orden %} aria-current="page"{% endif %}>Ver órdenes</a>
+    {% endif %}
+    {% if perms.produccion.add_ordenproduccion %}
+      <a href="{% url 'ordenes:nueva' %}"{% if formulario %} aria-current="page"{% endif %}>Nueva orden</a>
+    {% endif %}
+  </nav>
+
+  <div class="panel-cabecera alistamiento-titulo"><h1>{{ titulo }}</h1></div>
+  {% for mensaje in messages %}
+    <p class="alistamiento-aviso" role="status">{{ mensaje }}</p>
+  {% endfor %}
+
+  {% if formulario %}
+    <form method="post" enctype="multipart/form-data" class="alistamiento-caja alistamiento-formulario">
+      {% csrf_token %}
+      {{ formulario.non_field_errors }}
+      {% for campo in formulario %}
+        <div class="campo">
+          {{ campo.label_tag }}
+          {{ campo }}
+          {{ campo.errors }}
+          {% if campo.name == "referencia_escrita" %}
+            <div id="foto-referencia" aria-live="polite">
+              <img alt="" decoding="async" style="display:none; max-width:100%; max-height:14rem; margin-top:.75rem; border-radius:.5rem;">
+              <small hidden></small>
+            </div>
+          {% elif campo.name == "foto_referencia" %}
+            <small>{{ campo.help_text }}</small>
+            {% if hay_foto and not campo.errors %}
+              <p role="status">Vuelve a seleccionar la imagen después de corregir la orden.</p>
+            {% endif %}
+          {% endif %}
+        </div>
+      {% endfor %}
+      <button class="boton-principal" type="submit">Guardar orden</button>
+    </form>
+    {{ fotos_catalogo|json_script:"fotos-catalogo" }}
+    <script>
+      (() => {
+        const referencia = document.getElementById("id_referencia_escrita");
+        const archivo = document.getElementById("id_foto_referencia");
+        const vista = document.getElementById("foto-referencia");
+        const imagen = vista.querySelector("img");
+        const aviso = vista.querySelector("small");
+        const fotos = new Map(Object.entries(
+          JSON.parse(document.getElementById("fotos-catalogo").textContent)
+        ));
+        let fotoLocal = null;
+
+        function actualizarFoto() {
+          if (fotoLocal) URL.revokeObjectURL(fotoLocal);
+          const texto = referencia.value.trim();
+          const nuevaFoto = archivo?.files[0];
+          fotoLocal = nuevaFoto ? URL.createObjectURL(nuevaFoto) : null;
+          const foto = fotoLocal || fotos.get(texto.toLowerCase());
+          aviso.hidden = true;
+          imagen.style.display = foto ? "block" : "none";
+          if (foto) {
+            imagen.alt = nuevaFoto ? "Vista previa de la imagen seleccionada" : texto;
+            imagen.src = foto;
+          } else {
+            imagen.removeAttribute("src");
+            imagen.alt = "";
+          }
+        }
+
+        imagen.addEventListener("error", () => {
+          imagen.style.display = "none";
+          aviso.textContent = "No se pudo cargar la imagen.";
+          aviso.hidden = false;
+        });
+        referencia.addEventListener("input", actualizarFoto);
+        archivo?.addEventListener("change", actualizarFoto);
+        actualizarFoto();
+      })();
+    </script>
+  {% elif orden %}
+    <section class="alistamiento-caja alistamiento-tablero">
+      <div class="alistamiento-tabla">
+        <table aria-label="Datos de la orden">
+          <thead>
+            <tr>
+              <th scope="col">Foto</th>
+              <th scope="col">Referencia del balón</th>
+              <th scope="col">Fecha</th>
+              <th scope="col">Pedido</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                {% with foto=orden.foto_visible %}
+                  {% if foto %}
+                    <a href="{{ foto.url }}" target="_blank" rel="noopener"
+                       aria-label="Ampliar foto de {{ orden.referencia_visible }} (abre otra pestaña)">
+                      <img src="{{ foto.url }}" alt="{{ orden.referencia_visible }}" decoding="async"
+                           width="112" height="112"
+                           style="width:clamp(64px,12vw,112px); height:auto; aspect-ratio:1; object-fit:contain; border-radius:.5rem; display:block;">
+                    </a>
+                  {% else %}
+                    <small>Sin foto</small>
+                  {% endif %}
+                {% endwith %}
+              </td>
+              <td>
+                <strong>{{ orden.referencia_visible }}</strong>
+                {% if not orden.balon_id %}
+                  <br><small>Pendiente de vincular para Armado.
+                    {% if user.is_staff and perms.produccion.change_ordenproduccion %}
+                      <a href="{% url 'admin:produccion_ordenproduccion_change' orden.pk %}">Vincular balón</a>
+                    {% endif %}
+                  </small>
+                {% endif %}
+              </td>
+              <td><time datetime="{{ orden.fecha|date:'Y-m-d' }}">{{ orden.fecha|date:"d/m/Y" }}</time></td>
+              <td>{{ orden.pedido|default:"—" }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <dl class="alistamiento-resumen">
+        <div><dt>Programados</dt><dd>{{ orden.cantidad_programada }}</dd></div>
+        <div><dt>Ingresados a Bodega</dt><dd>{{ orden.total_ingresado_bodega }}</dd></div>
+        <div><dt>Faltan para completar</dt><dd>{{ pendientes }}</dd></div>
+      </dl>
+      <h2>Avance por etapa</h2>
+      <div class="alistamiento-tabla">
+        <table>
+          <thead><tr><th>Etapa</th><th>Movimiento</th><th>Cantidad</th></tr></thead>
+          <tbody>
+            {% for etapa, movimiento, cantidad in etapas %}
+              <tr><td>{{ etapa }}</td><td>{{ movimiento }}</td><td>{{ cantidad }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% else %}
+    <section class="alistamiento-caja alistamiento-tablero">
+      <form method="get" class="alistamiento-filtros">
+        <div class="campo">
+          <label for="buscar-orden">Número de orden, pedido o referencia</label>
+          <input id="buscar-orden" type="search" name="q" value="{{ busqueda }}">
+        </div>
+        <button class="boton-principal" type="submit">Buscar</button>
+      </form>
+      <div class="alistamiento-tabla alistamiento-titulo">
+        <table>
+          <thead>
+            <tr>
+              <th>Orden</th><th>Fecha</th><th>Pedido</th><th>Referencia</th>
+              <th>Programados</th><th>Ingresados</th><th>Faltantes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fila in ordenes %}
+              <tr data-estado="{% if fila.pendientes == 0 %}completa{% else %}parcial{% endif %}">
+                <td><a href="{% url 'ordenes:detalle' fila.pk %}">{{ fila.numero }}</a></td>
+                <td>{{ fila.fecha|date:"d/m/Y" }}</td>
+                <td>{{ fila.pedido|default:"—" }}</td>
+                <td>
+                  {{ fila.referencia_escrita|default:fila.balon__referencia }}
+                  {% if fila.balon__talla %} · talla {{ fila.balon__talla }} · {{ fila.balon__color }}{% endif %}
+                </td>
+                <td>{{ fila.cantidad_programada }}</td><td>{{ fila.total_ingresado_bodega }}</td><td>{{ fila.pendientes }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7">No hay órdenes para esta búsqueda.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if ordenes.has_other_pages %}
+        <nav class="alistamiento-nav" aria-label="Páginas de órdenes">
+          {% if ordenes.has_previous %}<a href="{% querystring pagina=ordenes.previous_page_number %}">Anterior</a>{% endif %}
+          <span>Página {{ ordenes.number }} de {{ ordenes.paginator.num_pages }}</span>
+          {% if ordenes.has_next %}<a href="{% querystring pagina=ordenes.next_page_number %}">Siguiente</a>{% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Balones terminados{% endblock %}
+{% block contenido %}
+<h1>Balones terminados</h1>
+<div class="acciones">
+    {% if perms.inventario.add_salidabalon %}<a class="accion" href="{% url 'nueva_salida_balon' %}">Despachar balones</a>{% endif %}
+    {% if perms.inventario.add_reservabalon %}<a class="accion" href="{% url 'nueva_reserva_balon' %}">Reservar balones</a>{% endif %}
+    {% if perms.inventario.view_reservabalon %}<a class="accion" href="{% url 'reservas_activas' %}">Ver reservas activas</a>{% endif %}
+</div>
+<table>
+    <thead><tr><th>Referencia</th><th>Tipo</th><th>Talla</th><th>Color</th><th>Unidades ingresadas</th><th>Despachadas</th><th>En bodega</th><th>Reservados</th><th>Disponibles</th></tr></thead>
+    <tbody>
+        {% for balon in balones %}
+        <tr>
+            <td>{{ balon.referencia }}</td>
+            <td>{{ balon.tipo }}</td>
+            <td>{{ balon.talla }}</td>
+            <td>{{ balon.color }}</td>
+            <td>{{ balon.total_entradas }}</td>
+            <td>{{ balon.total_salidas }}</td>
+            <td>{{ balon.en_bodega }}</td>
+            <td>{{ balon.reservados }}</td>
+            <td>{{ balon.disponibles }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9">Todavía no hay balones registrados.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

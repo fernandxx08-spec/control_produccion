@@ -1,0 +1,87 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+  <nav class="alistamiento-nav" aria-label="Repujado">
+    <a href="{% url 'inicio' %}">Inicio</a>
+    {% if perms.produccion.view_registrorepujado %}
+      <a href="{% url 'repujado:seguimiento' %}"{% if not formulario %} aria-current="page"{% endif %}>Seguimiento de Repujado</a>
+    {% endif %}
+    {% if perms.produccion.add_registrorepujado %}
+      <a href="{% url 'repujado:nuevo' %}"{% if formulario %} aria-current="page"{% endif %}>Registrar repujado</a>
+    {% endif %}
+  </nav>
+
+  <div class="panel-cabecera alistamiento-titulo"><h1>{{ titulo }}</h1></div>
+  {% for mensaje in messages %}
+    <p class="alistamiento-aviso" role="status">{{ mensaje }}</p>
+  {% endfor %}
+
+  {% if formulario %}
+    <form method="post" class="alistamiento-caja alistamiento-formulario">
+      {% csrf_token %}
+      {{ formulario.non_field_errors }}
+      {% for campo in formulario %}
+        <div class="campo">
+          {{ campo.label_tag }}
+          {{ campo }}
+          {{ campo.errors }}
+        </div>
+      {% endfor %}
+      <button class="boton-principal" type="submit">Guardar repujado</button>
+    </form>
+  {% else %}
+    <section class="alistamiento-caja alistamiento-tablero">
+      <form method="get" class="alistamiento-filtros">
+        <div class="campo">
+          <label for="buscar-repujado">Referencia, modelo, tamaño, material o responsable</label>
+          <input id="buscar-repujado" type="search" name="q" value="{{ busqueda }}">
+        </div>
+        <button class="boton-principal" type="submit">Buscar</button>
+      </form>
+
+      <dl class="alistamiento-resumen">
+        <div><dt>Repujados</dt><dd>{{ totales.total_repujados }}</dd></div>
+        <div><dt>Repujada Clicset</dt><dd>{{ totales.total_clicset }}</dd></div>
+        <div><dt>Repujada de reborde</dt><dd>{{ totales.total_reborde }}</dd></div>
+      </dl>
+
+      <h2 class="alistamiento-titulo" id="trabajos-repujado">Registros de trabajo</h2>
+      <div class="alistamiento-tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th><th>Referencia</th>
+              <th>Modelo</th><th>Tamaño</th><th>Tipo de material</th><th>Responsable</th>
+              <th>Clicset</th><th>Reborde</th><th>Repujados</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for registro in registros %}
+              <tr>
+                <td>{{ registro.fecha|date:"d/m/Y" }}</td>
+                <td>{{ registro.referencia_balon|default:"—" }}</td>
+                <td>{{ registro.modelo|default:"—" }}</td>
+                <td>{{ registro.tamano_balon|default:"—" }}</td>
+                <td>{{ registro.tipo_material|default:"—" }}</td>
+                <td>{{ registro.responsable }}</td>
+                <td>{{ registro.cantidad_rebajada_clicset }}</td>
+                <td>{{ registro.cantidad_rebajada_reborde }}</td>
+                <td>{{ registro.cantidad }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="9">No hay trabajos registrados para esta búsqueda.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if registros.has_other_pages %}
+        <nav class="alistamiento-nav" aria-label="Páginas de registros de Repujado">
+          {% if registros.has_previous %}<a href="{% querystring registros=registros.previous_page_number %}#trabajos-repujado">Anterior</a>{% endif %}
+          <span>Página {{ registros.number }} de {{ registros.paginator.num_pages }}</span>
+          {% if registros.has_next %}<a href="{% querystring registros=registros.next_page_number %}#trabajos-repujado">Siguiente</a>{% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

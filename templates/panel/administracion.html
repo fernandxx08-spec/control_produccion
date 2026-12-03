@@ -1,0 +1,122 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+  <nav class="alistamiento-nav" aria-label="Administración">
+    <a href="{% url 'inicio' %}">Inicio</a>
+    {% if perms.auth.view_user %}
+      <a href="{% url 'administracion:usuarios' %}"{% if pantalla == "usuarios" %} aria-current="page"{% endif %}>Usuarios</a>
+    {% endif %}
+    {% if perms.auth.view_group %}
+      <a href="{% url 'administracion:grupos' %}"{% if pantalla == "grupos" %} aria-current="page"{% endif %}>Grupos y permisos</a>
+    {% endif %}
+  </nav>
+
+  <div class="panel-cabecera alistamiento-titulo">
+    <h1>{{ titulo }}</h1>
+    {% if pantalla == "usuarios" and perms.auth.add_user and perms.auth.change_user %}
+      <a class="boton-admin" href="{% url 'admin:auth_user_add' %}">Crear usuario</a>
+    {% elif pantalla == "grupos" and perms.auth.add_group %}
+      <a class="boton-admin" href="{% url 'admin:auth_group_add' %}">Crear grupo</a>
+    {% endif %}
+  </div>
+
+  <section class="alistamiento-caja">
+    <form method="get" class="alistamiento-filtros">
+      <div class="campo">
+        <label for="buscar-administracion">{% if pantalla == "usuarios" %}Usuario, nombre o grupo{% else %}Nombre del grupo{% endif %}</label>
+        <input id="buscar-administracion" type="search" name="q" value="{{ busqueda }}">
+      </div>
+      <button class="boton-principal" type="submit">Buscar</button>
+    </form>
+
+    <div class="alistamiento-tabla alistamiento-titulo">
+      {% if pantalla == "usuarios" %}
+        <table>
+          <thead>
+            <tr>
+              <th>Usuario</th><th>Nombre</th><th>Estado</th>
+              <th>Grupos</th><th>Permisos directos</th><th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cuenta in filas %}
+              <tr>
+                <td>
+                  <strong>{{ cuenta.get_username }}</strong>
+                  {% if cuenta.is_superuser %}<br><small>Superusuario</small>{% endif %}
+                </td>
+                <td>{{ cuenta.get_full_name|default:"—" }}</td>
+                <td>{% if cuenta.is_active %}Activo{% else %}Desactivado{% endif %}</td>
+                <td>
+                  {% for grupo in cuenta.groups.all %}
+                    {{ grupo.name }}{% if not forloop.last %}<br>{% endif %}
+                  {% empty %}
+                    Sin grupos
+                  {% endfor %}
+                </td>
+                <td>
+                  {% with directos=cuenta.user_permissions.all %}
+                    {% if directos %}
+                      <details>
+                        <summary>Ver permisos ({{ directos|length }})</summary>
+                        <ul>{% for permiso in directos %}<li>{{ permiso.name }}</li>{% endfor %}</ul>
+                      </details>
+                    {% else %}
+                      —
+                    {% endif %}
+                  {% endwith %}
+                </td>
+                <td>
+                  {% if perms.auth.change_user %}
+                    <a href="{% url 'admin:auth_user_change' cuenta.pk %}">Gestionar</a>
+                  {% else %}—{% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6">No hay usuarios para esta búsqueda.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <table>
+          <thead><tr><th>Grupo</th><th>Permisos del grupo</th><th>Acción</th></tr></thead>
+          <tbody>
+            {% for grupo in filas %}
+              <tr>
+                <td><strong>{{ grupo.name }}</strong></td>
+                <td>
+                  {% with asignados=grupo.permissions.all %}
+                    {% if asignados %}
+                      <details>
+                        <summary>Ver permisos ({{ asignados|length }})</summary>
+                        <ul>{% for permiso in asignados %}<li>{{ permiso.name }}</li>{% endfor %}</ul>
+                      </details>
+                    {% else %}
+                      Sin permisos asignados
+                    {% endif %}
+                  {% endwith %}
+                </td>
+                <td>
+                  {% if perms.auth.change_group %}
+                    <a href="{% url 'admin:auth_group_change' grupo.pk %}">Gestionar</a>
+                  {% else %}—{% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="3">No hay grupos para esta búsqueda.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    </div>
+
+    {% if filas.has_other_pages %}
+      <nav class="alistamiento-nav" aria-label="Páginas de {{ titulo }}">
+        {% if filas.has_previous %}<a href="{% querystring pagina=filas.previous_page_number %}">Anterior</a>{% endif %}
+        <span>Página {{ filas.number }} de {{ filas.paginator.num_pages }}</span>
+        {% if filas.has_next %}<a href="{% querystring pagina=filas.next_page_number %}">Siguiente</a>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -1,0 +1,39 @@
+<section class="inicio-graficas" id="resumen-panel" aria-label="Resumen de producción">
+  <article class="inicio-grafica">
+    <h2>Entradas de producción</h2>
+    <p><strong>{{ resumen.total_entradas }}</strong> balones ingresados en 7 días</p>
+
+    <ul class="grafica-dias" aria-label="Balones ingresados por día">
+      {% for dia in resumen.dias %}
+        <li>
+          <div class="grafica-escala">
+            <div class="grafica-barra" style="height: {{ dia.porcentaje }}%;">
+              <span>{{ dia.cantidad }}</span>
+            </div>
+          </div>
+          <time datetime="{{ dia.fecha|date:'Y-m-d' }}">{{ dia.fecha|date:"D j" }}</time>
+        </li>
+      {% endfor %}
+    </ul>
+  </article>
+
+  <article class="inicio-grafica">
+    <h2>Avance de órdenes</h2>
+    <p><strong>{{ resumen.total_ordenes }}</strong> órdenes de producción</p>
+
+    <ul class="grafica-estados">
+      {% for estado in resumen.estados %}
+        <li data-estado="{{ estado.clase }}">
+          <div class="grafica-etiqueta">
+            <span>{{ estado.nombre }}</span><strong>{{ estado.cantidad }}</strong>
+          </div>
+          <div class="grafica-pista" aria-hidden="true">
+            <span style="width: {{ estado.porcentaje }}%;"></span>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+
+    <a class="grafica-enlace" href="{% url 'ordenes:seguimiento' %}">Ver órdenes de producción</a>
+  </article>
+</section>

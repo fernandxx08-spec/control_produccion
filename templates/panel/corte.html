@@ -1,0 +1,98 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+  <nav class="alistamiento-nav" aria-label="Corte">
+    <a href="{% url 'inicio' %}">Inicio</a>
+    {% if perms.produccion.view_registroimpresion and perms.produccion.view_registrocorteimpresion %}
+      <a href="{% url 'corte:seguimiento' %}"{% if not formulario %} aria-current="page"{% endif %}>Seguimiento de Corte</a>
+    {% endif %}
+    {% if perms.produccion.add_registrocorteimpresion %}
+      <a href="{% url 'corte:nuevo' %}"{% if formulario %} aria-current="page"{% endif %}>Registrar corte</a>
+    {% endif %}
+  </nav>
+
+  <div class="panel-cabecera alistamiento-titulo"><h1>{{ titulo }}</h1></div>
+
+  {% for mensaje in messages %}
+    <p class="alistamiento-aviso" role="status">{{ mensaje }}</p>
+  {% endfor %}
+
+  {% if formulario %}
+    {% if formulario.is_bound or formulario.fields.impresion.queryset.exists %}
+      <form method="post" class="alistamiento-caja alistamiento-formulario">
+        {% csrf_token %}
+        {{ formulario.non_field_errors }}
+        {% for campo in formulario %}
+          <div class="campo">
+            {{ campo.label_tag }}
+            {{ campo }}
+            {{ campo.errors }}
+          </div>
+        {% endfor %}
+        <button class="boton-principal" type="submit">Guardar corte</button>
+      </form>
+    {% else %}
+      <p class="alistamiento-caja">Por ahora no hay tiradas pendientes de Corte.</p>
+    {% endif %}
+  {% else %}
+    <section class="alistamiento-caja alistamiento-tablero">
+      <form method="get" class="alistamiento-filtros">
+        <div class="campo">
+          <label for="buscar-corte">Orden, diseño o rollo</label>
+          <input id="buscar-corte" type="search" name="q" value="{{ busqueda }}">
+        </div>
+        <button class="boton-principal" type="submit">Buscar</button>
+      </form>
+
+      <dl class="alistamiento-resumen">
+        <div><dt>Cortes registrados</dt><dd>{{ totales.registrados }}</dd></div>
+        <div><dt>Balones obtenidos</dt><dd>{{ totales.obtenidos }}</dd></div>
+        <div><dt>Tiradas pendientes de Corte</dt><dd>{{ totales.pendientes }}</dd></div>
+      </dl>
+
+      <div class="alistamiento-tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>Orden</th><th>Diseño y tamaño</th><th>Rollo</th><th>Estado del corte</th>
+              <th>Previstos</th><th>Obtenidos</th><th>Diferencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tirada in tiradas %}
+              <tr data-estado="{% if tirada.corte %}completa{% else %}parcial{% endif %}">
+                <td>{{ tirada.orden.numero }}</td>
+                <td>{{ tirada.diseno }} · {{ tirada.tamano }}</td>
+                <td>{{ tirada.rollo|default:"—" }}</td>
+                {% if tirada.corte %}
+                  <td>Registrado · {{ tirada.corte.fecha|date:"d/m/Y" }}</td>
+                {% elif perms.produccion.add_registrocorteimpresion %}
+                  <td><a href="{% url 'corte:nuevo' %}?tirada={{ tirada.pk }}">Registrar corte</a></td>
+                {% else %}
+                  <td>Pendiente de Corte</td>
+                {% endif %}
+                <td>{{ tirada.balones_previstos }}</td>
+                {% if tirada.corte %}
+                  <td>{{ tirada.corte.balones_obtenidos }}</td><td>{{ tirada.diferencia }}</td>
+                {% else %}
+                  <td>—</td><td>—</td>
+                {% endif %}
+              </tr>
+            {% empty %}
+              <tr><td colspan="7">No hay tiradas para esta búsqueda.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if tiradas.has_other_pages %}
+        <nav class="alistamiento-nav" aria-label="Páginas de Corte">
+          {% if tiradas.has_previous %}<a href="{% querystring pagina=tiradas.previous_page_number %}">Anterior</a>{% endif %}
+          <span>Página {{ tiradas.number }} de {{ tiradas.paginator.num_pages }}</span>
+          {% if tiradas.has_next %}<a href="{% querystring pagina=tiradas.next_page_number %}">Siguiente</a>{% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

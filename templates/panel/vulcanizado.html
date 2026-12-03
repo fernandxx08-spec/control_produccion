@@ -1,0 +1,132 @@
+{% extends "panel/base.html" %}
+{% load static %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+  <nav class="alistamiento-nav" aria-label="Vulcanizado">
+    <a href="{% url 'inicio' %}">Inicio</a>
+    {% if perms.produccion.view_recepcionarmado and perms.produccion.view_registrovulcanizada %}
+      <a href="{% url 'vulcanizado:seguimiento' %}"{% if not formulario %} aria-current="page"{% endif %}>Seguimiento de Vulcanizado</a>
+    {% endif %}
+    {% if perms.produccion.add_registrovulcanizada %}
+      <a href="{% url 'vulcanizado:nuevo' %}"{% if formulario %} aria-current="page"{% endif %}>Registrar Vulcanizado</a>
+    {% endif %}
+  </nav>
+
+  <div class="panel-cabecera alistamiento-titulo"><h1>{{ titulo }}</h1></div>
+  {% for mensaje in messages %}
+    <p class="alistamiento-aviso" role="status">{{ mensaje }}</p>
+  {% endfor %}
+
+  {% if formulario %}
+    {% if formulario.is_bound or formulario.fields.recepcion.queryset.exists %}
+      <form method="post" class="alistamiento-caja alistamiento-formulario">
+        {% csrf_token %}
+        {{ formulario.non_field_errors }}
+        {% for campo in formulario %}
+          <div class="campo">
+            {{ campo.label_tag }}
+            {{ campo }}
+            {{ campo.errors }}
+          </div>
+          {% if campo.name == "recepcion" %}
+            <dl class="alistamiento-resumen">
+              <div><dt>Referencia</dt><dd data-resumen-armado="referencia">—</dd></div>
+              <div><dt>Tamaño</dt><dd data-resumen-armado="talla">—</dd></div>
+              <div><dt>Por vulcanizar</dt><dd data-resumen-armado="disponibles">—</dd></div>
+            </dl>
+          {% endif %}
+        {% endfor %}
+        <button class="boton-principal" type="submit">Guardar vulcanizado</button>
+      </form>
+      <script src="{% static 'produccion/recepcion_armado.js' %}" defer></script>
+    {% else %}
+      <p class="alistamiento-caja">Por ahora no hay balones aprobados pendientes de vulcanizar.</p>
+    {% endif %}
+  {% else %}
+    <section class="alistamiento-caja alistamiento-tablero">
+      <form method="get" class="alistamiento-filtros">
+        <div class="campo">
+          <label for="buscar-vulcanizado">Referencia o armadora</label>
+          <input id="buscar-vulcanizado" type="search" name="q" value="{{ busqueda }}">
+        </div>
+        <button class="boton-principal" type="submit">Buscar</button>
+      </form>
+
+      <dl class="alistamiento-resumen">
+        <div><dt>Aprobados en Armado</dt><dd>{{ totales.aprobados }}</dd></div>
+        <div><dt>Vulcanizados</dt><dd>{{ totales.total_vulcanizados }}</dd></div>
+        <div><dt>Por vulcanizar</dt><dd>{{ totales.total_pendientes }}</dd></div>
+      </dl>
+
+      <h2>Recepciones de Armado</h2>
+      <div class="alistamiento-tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>Recepción</th><th>Referencia y tamaño</th><th>Armadora</th><th>Estado</th>
+              <th>Aprobados</th><th>Vulcanizados</th><th>Pendientes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for recepcion in recepciones %}
+              <tr data-estado="{% if recepcion.pendientes == 0 %}completa{% elif recepcion.vulcanizados == 0 %}critica{% else %}parcial{% endif %}">
+                <td>#{{ recepcion.pk }}<br><small>{{ recepcion.fecha|date:"d/m/Y" }}</small></td>
+                <td>{{ recepcion.asignacion.balon }}</td>
+                <td>{{ recepcion.asignacion.trabajador.nombre }}</td>
+                <td>
+                  {% if recepcion.pendientes == 0 %}Completo
+                  {% elif perms.produccion.add_registrovulcanizada %}
+                    <a href="{% url 'vulcanizado:nuevo' %}?recepcion={{ recepcion.pk }}">Registrar vulcanizado</a>
+                  {% else %}Pendiente{% endif %}
+                </td>
+                <td>{{ recepcion.cantidad }}</td><td>{{ recepcion.vulcanizados }}</td><td>{{ recepcion.pendientes }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7">No hay recepciones aprobadas para esta búsqueda.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if recepciones.has_other_pages %}
+        <nav class="alistamiento-nav" aria-label="Páginas de recepciones">
+          {% if recepciones.has_previous %}<a href="{% querystring recepciones=recepciones.previous_page_number %}">Anterior</a>{% endif %}
+          <span>Página {{ recepciones.number }} de {{ recepciones.paginator.num_pages }}</span>
+          {% if recepciones.has_next %}<a href="{% querystring recepciones=recepciones.next_page_number %}">Siguiente</a>{% endif %}
+        </nav>
+      {% endif %}
+
+      <h2 class="alistamiento-titulo">Tandas vulcanizadas</h2>
+      <div class="alistamiento-tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha y recepción</th><th>Referencia y tamaño</th><th>Calidad</th>
+              <th>Persona encargada</th><th>Vulcanizados</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tanda in tandas %}
+              <tr>
+                <td>{{ tanda.fecha|date:"d/m/Y" }}<br><small>Recepción #{{ tanda.recepcion_id }}</small></td>
+                <td>{{ tanda.recepcion.asignacion.balon }}</td>
+                <td>{{ tanda.calidad }}</td><td>{{ tanda.responsable.nombre }}</td><td>{{ tanda.cantidad }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5">No hay tandas vulcanizadas para esta búsqueda.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if tandas.has_other_pages %}
+        <nav class="alistamiento-nav" aria-label="Páginas de tandas vulcanizadas">
+          {% if tandas.has_previous %}<a href="{% querystring tandas=tandas.previous_page_number %}">Anterior</a>{% endif %}
+          <span>Página {{ tandas.number }} de {{ tandas.paginator.num_pages }}</span>
+          {% if tandas.has_next %}<a href="{% querystring tandas=tandas.next_page_number %}">Siguiente</a>{% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

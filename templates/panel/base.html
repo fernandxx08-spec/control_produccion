@@ -1,0 +1,31 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Inicio{% endblock %} | ARCUEROS CONTROL</title>
+  <link rel="stylesheet" href="{% static 'produccion/panel.css' %}">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="encabezado-contenido">
+      <a class="marca" href="{% url 'inicio' %}"><span>ARCUEROS</span> CONTROL</a>
+
+      {% if user.is_authenticated %}
+        <div class="sesion">
+          <span class="usuario">{{ user.get_full_name|default:user.get_username }}</span>
+          <form method="post" action="{% url 'salir' %}">
+            {% csrf_token %}
+            <button class="boton-salir" type="submit">Cerrar sesión</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="{% block clase_principal %}panel{% endblock %}" id="contenido">
+    {% block contenido %}{% endblock %}
+  </main>
+</body>
+</html>

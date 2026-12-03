@@ -1,0 +1,59 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Panel de trabajo{% endblock %}
+{% block clase_principal %}panel inicio-panel{% endblock %}
+
+{% block contenido %}
+  <header class="panel-cabecera inicio-cabecera">
+    <h1>
+      {% if secciones|length == 1 %}
+        {{ secciones.0.titulo }}
+      {% else %}
+        Panel de trabajo
+      {% endif %}
+    </h1>
+    {% if user.is_staff and user.is_superuser %}
+      <a class="boton-admin" href="{% url 'admin:index' %}">Administración de Django</a>
+    {% endif %}
+  </header>
+
+  <div class="inicio-contenido{% if secciones|length > 1 %} inicio-con-menu{% endif %}">
+    {% if secciones|length > 1 %}
+      <nav class="inicio-menu" aria-labelledby="titulo-areas">
+        <h2 id="titulo-areas">Áreas de trabajo</h2>
+        <ul>
+          {% for seccion in secciones %}
+            <li><a href="#area-{{ forloop.counter }}">{{ seccion.titulo }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    {% endif %}
+
+    <div class="inicio-secciones">
+      {% if resumen %}
+        {% include "panel/graficas.html" %}
+      {% endif %}
+      {% for seccion in secciones %}
+        <section class="area inicio-area" id="area-{{ forloop.counter }}"{% if secciones|length > 1 %} aria-labelledby="titulo-area-{{ forloop.counter }}"{% endif %}>
+          {% if secciones|length > 1 %}
+            <h2 id="titulo-area-{{ forloop.counter }}">{{ seccion.titulo }}</h2>
+          {% endif %}
+
+          <ul class="tarjetas">
+          
+            {% for accion in seccion.acciones %}
+              <li>
+                <a class="tarjeta" href="{{ accion.url }}">
+                  <span class="tarjeta-titulo">{{ accion.nombre }}</span>
+                  <span class="tarjeta-flecha" aria-hidden="true"></span>
+                  <span class="tarjeta-detalle">{{ accion.detalle }}</span>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% empty %}
+        <p class="sin-acceso">Contacta al administrador para habilitar el acceso a tu área de trabajo.</p>
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}

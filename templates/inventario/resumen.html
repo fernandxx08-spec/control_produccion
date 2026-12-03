@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Inventario{% endblock %}
+{% block contenido %}
+<h1>Materias primas</h1>
+<div class="acciones">
+    {% if perms.inventario.add_entradamateriaprima %}<a class="accion" href="{% url 'nueva_entrada' %}">Registrar entrada</a>{% endif %}
+    {% if perms.inventario.add_salidamateriaprima %}<a class="accion" href="{% url 'nueva_salida' %}">Registrar salida</a>{% endif %}
+</div>
+<table>
+    <thead><tr><th>Material</th><th>Total recibido</th><th>Total retirado</th><th>Disponible</th><th>Unidad</th><th>Estado</th></tr></thead>
+    <tbody>
+        {% for material in materiales %}
+        <tr>
+            <td>{{ material.nombre }}</td>
+            <td>{{ material.total_entradas|floatformat:"-3" }}</td>
+            <td>{{ material.total_salidas|floatformat:"-3" }}</td>
+            <td>{{ material.disponible|floatformat:"-3" }}</td>
+            <td>{{ material.unidad_medida }}</td>
+            <td>{% if material.disponible <= material.stock_minimo %}<strong>Stock bajo</strong>{% else %}Suficiente{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">Todavía no hay materias primas registradas.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Registrar salida{% endblock %}
+{% block contenido %}
+<h1>Registrar salida de materia prima</h1>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Guardar salida</button>
+</form>
+<p><a href="{% url 'resumen_inventario' %}">Volver al inventario</a></p>
+{% endblock %}

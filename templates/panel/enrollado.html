@@ -1,0 +1,91 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+  <nav class="alistamiento-nav" aria-label="Enrollado">
+    <a href="{% url 'inicio' %}">Inicio</a>
+    {% if perms.produccion.view_entregaenrollado %}
+      <a href="{% url 'enrollado:seguimiento' %}"{% if not formulario %} aria-current="page"{% endif %}>Seguimiento de Enrollado</a>
+    {% endif %}
+    {% if perms.produccion.add_entregaenrollado %}
+      <a href="{% url 'enrollado:nuevo' %}"{% if formulario %} aria-current="page"{% endif %}>Registrar Enrollado</a>
+    {% endif %}
+  </nav>
+
+  <div class="panel-cabecera alistamiento-titulo"><h1>{{ titulo }}</h1></div>
+  {% for mensaje in messages %}
+    <p class="alistamiento-aviso" role="status">{{ mensaje }}</p>
+  {% endfor %}
+
+  {% if formulario %}
+    <form method="post" class="alistamiento-caja alistamiento-formulario">
+      {% csrf_token %}
+      {{ formulario.non_field_errors }}
+      {% for campo in formulario %}
+        <div class="campo">
+          {{ campo.label_tag }}
+          {{ campo }}
+          {{ campo.errors }}
+          {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
+        </div>
+      {% endfor %}
+      <button class="boton-principal" type="submit">Guardar lote</button>
+    </form>
+  {% else %}
+    <section class="alistamiento-caja alistamiento-tablero">
+      <form method="get" class="alistamiento-filtros">
+        <div class="campo">
+          <label for="buscar-lote">Lote, persona, proceso, tamaño, medida o neumático</label>
+          <input id="buscar-lote" type="search" name="q" value="{{ busqueda }}">
+        </div>
+        <button class="boton-principal" type="submit">Buscar</button>
+      </form>
+
+      <dl class="alistamiento-resumen">
+        <div><dt>Enrolladas</dt><dd>{{ totales.enrolladas }}</dd></div>
+        <div><dt>Recibidas en la siguiente etapa</dt><dd>{{ totales.total_recibidas }}</dd></div>
+        <div><dt>Por recibir en Rematada</dt><dd>{{ totales.total_pendientes }}</dd></div>
+      </dl>
+      <div class="alistamiento-tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th><th>Tipo de proceso</th><th>Enrollado por</th>
+              <th>Tamaño de la bomba</th><th>Medida</th><th>Tipo de neumático</th>
+            
+              <th>Cantidad</th><th>Firma del responsable</th>
+              <th>Lote</th><th>Recibidas</th><th>Pendientes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for lote in lotes %}
+              <tr data-estado="{% if lote.pendientes == 0 %}completa{% elif lote.recibidas == 0 %}critica{% else %}parcial{% endif %}">
+                <td>{{ lote.fecha|date:"d/m/Y" }}</td>
+                <td>{{ lote.tipo_proceso }}</td>
+                <td>{{ lote.enrollado_por }}</td>
+                <td>{{ lote.tamano_planilla|default:lote.tamano_bomba }}</td>
+                <td>{{ lote.medida|default:"—" }}</td>
+                <td>{{ lote.neumatico_planilla|default:lote.tipo_neumatico }}</td>
+                <td>{{ lote.get_calidad_display|default:"—" }}</td>
+                <td>{{ lote.cantidad }}</td>
+                <td>{{ lote.firma_responsable|default:"—" }}</td>
+                <td>{{ lote.codigo_lote }}{% if lote.orden_id %}<br><small>{{ lote.orden.numero }}</small>{% endif %}</td>
+                <td>{{ lote.recibidas }}</td>
+                <td>{{ lote.pendientes }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="12">No hay lotes para esta búsqueda.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if lotes.has_other_pages %}
+        <nav class="alistamiento-nav" aria-label="Páginas de Enrollado">
+          {% if lotes.has_previous %}<a href="{% querystring pagina=lotes.previous_page_number %}">Anterior</a>{% endif %}
+          <span>Página {{ lotes.number }} de {{ lotes.paginator.num_pages }}</span>
+          {% if lotes.has_next %}<a href="{% querystring pagina=lotes.next_page_number %}">Siguiente</a>{% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

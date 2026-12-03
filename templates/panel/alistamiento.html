@@ -1,0 +1,179 @@
+{% extends "panel/base.html" %}
+{% load static %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+
+  <nav class="alistamiento-nav" aria-label="Alistamiento y armado">
+    {% if perms.produccion.view_asignacionarmado and perms.produccion.view_recepcionarmado %}
+    <a href="{% url 'alistamiento:armados' %}"{% if pantalla == "armados" %} aria-current="page"{% endif %}>Seguimiento de armado</a>
+    {% endif %}
+    <a href="{% url 'inicio' %}">Inicio</a>
+    {% if perms.produccion.view_registrorefrescado %}
+      <a href="{% url 'alistamiento:bombas' %}"{% if pantalla == "bombas" %} aria-current="page"{% endif %}>Bombas disponibles</a>
+    {% endif %}
+    {% if perms.produccion.add_asignacionarmado %}
+      <a href="{% url 'alistamiento:entregar' %}"{% if pantalla == "entregar" %} aria-current="page"{% endif %}>Entregar material</a>
+    {% endif %}
+    {% if perms.produccion.add_recepcionarmado %}
+      <a href="{% url 'alistamiento:recibir' %}"{% if pantalla == "recibir" %} aria-current="page"{% endif %}>Recibir pedidos</a>
+    {% endif %}
+  </nav>
+
+  <div class="panel-cabecera alistamiento-titulo">
+    <h1>{{ titulo }}</h1>
+  </div>
+
+  {% for mensaje in messages %}
+    <p class="alistamiento-aviso" role="status">{{ mensaje }}</p>
+  {% endfor %}
+
+  {% if pantalla == "bombas" %}
+    <section class="alistamiento-caja">
+      <form method="get" class="alistamiento-filtros">
+        <div class="campo">
+          {{ filtros.medida.label_tag }} {{ filtros.medida }} {{ filtros.medida.errors }}
+        </div>
+        <div class="campo">
+          {{ filtros.material.label_tag }} {{ filtros.material }} {{ filtros.material.errors }}
+        </div>
+        <button class="boton-principal" type="submit">Filtrar</button>
+      </form>
+
+      <p><strong>{{ total }}</strong> bombas disponibles</p>
+
+      <div class="alistamiento-tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>Lote</th><th>Medida</th><th>Material</th><th>Disponibles</th>
+              {% if perms.produccion.add_asignacionarmado %}<th>Acción</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for fila in filas %}
+              <tr>
+                <td>{{ fila.lote }}</td>
+                <td>{{ fila.medida }}</td>
+                <td>{{ fila.material }}</td>
+                <td>{{ fila.disponibles }}</td>
+                {% if perms.produccion.add_asignacionarmado %}
+                  <td><a href="{% url 'alistamiento:entregar' %}?lote={{ fila.id }}">Entregar</a></td>
+                {% endif %}
+              </tr>
+            {% empty %}
+              <tr><td colspan="5">No hay bombas disponibles para este filtro.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+{% elif pantalla == "armados" %}
+  <section class="alistamiento-caja alistamiento-tablero">
+    <form method="get" class="alistamiento-filtros">
+      <div class="campo">
+        <label for="buscar-armado">Armadora o referencia</label>
+        <input id="buscar-armado" type="search" name="q" value="{{ busqueda }}">
+      </div>
+      <div class="campo">
+        <label for="mes-armado">Mes del resumen</label>
+        <input id="mes-armado" type="month" name="mes" value="{{ mes|date:'Y-m' }}">
+      </div>
+      <button class="boton-principal" type="submit">Buscar</button>
+    </form>
+
+    <dl class="alistamiento-resumen">
+      <div><dt>Entregados</dt><dd>{{ totales.entregados }}</dd></div>
+      <div><dt>Aprobados</dt><dd>{{ totales.total_aprobados }}</dd></div>
+      <div><dt>Pendientes de devolución</dt><dd>{{ totales.total_pendientes }}</dd></div>
+    </dl>
+    <h2 class="alistamiento-titulo">Entregas por calidad · {{ mes|date:"F Y" }}</h2>
+    <dl class="alistamiento-resumen">
+      {% for categoria in por_calidad %}
+        <div><dt>{{ categoria.nombre }}</dt><dd>{{ categoria.cantidad }}</dd></div>
+      {% endfor %}
+    </dl>
+    <h2>Asignaciones</h2>
+    <div class="alistamiento-tabla">
+      <table>
+        <thead>
+          <tr>
+            <th>Entrega</th><th>Fecha</th><th>Armadora</th><th>Referencia</th>
+            <th>Entregados</th><th>Aprobados</th><th>Pendientes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entrega in entregas %}
+            <tr data-estado="{% if entrega.pendientes <= 0 %}completa{% elif entrega.aprobados == 0 %}critica{% else %}parcial{% endif %}">
+              <td>#{{ entrega.pk }}</td><td>{{ entrega.fecha|date:"d/m/Y" }}</td>
+              <td>{{ entrega.trabajador.nombre }}</td><td>{{ entrega.balon }}</td>
+              <td>{{ entrega.cantidad_asignada }}</td>
+              <td>{{ entrega.aprobados }}</td><td>{{ entrega.pendientes }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7">No hay asignaciones para esta búsqueda.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if entregas.has_previous %}<a href="{% querystring entregas=entregas.previous_page_number %}">Asignaciones anteriores</a>{% endif %}
+    {% if entregas.has_next %}<a href="{% querystring entregas=entregas.next_page_number %}">Más asignaciones</a>{% endif %}
+
+    <h2 class="alistamiento-titulo">Recepciones</h2>
+    <div class="alistamiento-tabla">
+      <table>
+        <thead>
+          <tr>
+            <th>Entrega</th><th>Fecha</th><th>Armadora</th><th>Referencia</th>
+            <th>Traídos</th><th>Por corregir</th><th>Aprobados</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for registro in recepciones %}
+            <tr>
+              <td>#{{ registro.asignacion_id }}</td><td>{{ registro.fecha|date:"d/m/Y" }}</td>
+              <td>{{ registro.asignacion.trabajador.nombre }}</td>
+              <td>{{ registro.asignacion.balon }}</td>
+              <td>{{ registro.traidos }}</td><td>{{ registro.cantidad_devuelta }}</td>
+              <td>{{ registro.cantidad }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7">No hay recepciones para esta búsqueda.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if recepciones.has_previous %}<a href="{% querystring recepciones=recepciones.previous_page_number %}">Recepciones anteriores</a>{% endif %}
+    {% if recepciones.has_next %}<a href="{% querystring recepciones=recepciones.next_page_number %}">Más recepciones</a>{% endif %}
+  </section>
+  {% else %}
+    <form method="post" class="alistamiento-caja alistamiento-formulario">
+      {% csrf_token %}
+      {{ formulario.non_field_errors }}
+
+      {% for campo in formulario %}
+        <div class="campo">
+          {{ campo.label_tag }}
+          {{ campo }}
+          {{ campo.errors }}
+          {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
+        </div>
+
+        {% if pantalla == "recibir" and campo.name == "asignacion" %}
+          <dl class="alistamiento-resumen">
+            <div><dt>Armadora</dt><dd data-resumen-armado="nombre">—</dd></div>
+            <div><dt>Referencia</dt><dd data-resumen-armado="referencia">—</dd></div>
+            <div><dt>Aprobados acumulados</dt><dd data-resumen-armado="aprobados">—</dd></div>
+            <div><dt>Pendientes</dt><dd data-resumen-armado="pendientes">—</dd></div>
+          </dl>
+        {% endif %}
+      {% endfor %}
+
+      <button class="boton-principal" type="submit">Guardar</button>
+    </form>
+
+    {% if pantalla == "recibir" %}
+      <script src="{% static 'produccion/recepcion_armado.js' %}" defer></script>
+    {% endif %}
+  {% endif %}
+{% endblock %}

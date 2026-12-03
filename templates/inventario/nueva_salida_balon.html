@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Despachar balones{% endblock %}
+{% block contenido %}
+<h1>Despachar balones</h1>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Guardar despacho</button>
+</form>
+<p><a href="{% url 'resumen_balones' %}">Volver a balones terminados</a></p>
+{% endblock %}

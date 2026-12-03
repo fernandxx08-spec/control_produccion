@@ -1,0 +1,76 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Seguimiento de Enmasillado{% endblock %}
+
+{% block contenido %}
+  <nav class="alistamiento-nav" aria-label="Enmasillado">
+    <a href="{% url 'inicio' %}">Inicio</a>
+    <a href="{% url 'seguimiento_enmasillado' %}" aria-current="page">Seguimiento de Enmasillado</a>
+    {% if perms.produccion.add_registroenmasillado %}
+      <a href="{% url 'registrar_enmasillado' %}">Registrar Enmasillado</a>
+    {% endif %}
+  </nav>
+
+  <div class="panel-cabecera alistamiento-titulo">
+    <h1>Seguimiento de Enmasillado</h1>
+  </div>
+
+  <section class="alistamiento-caja alistamiento-tablero">
+    <form method="get" class="alistamiento-filtros">
+      <div class="campo">
+        <label for="buscar-enmasillado">Lote u orden</label>
+        <input id="buscar-enmasillado" type="search" name="q" value="{{ busqueda }}">
+      </div>
+      <button class="boton-principal" type="submit">Buscar</button>
+    </form>
+
+    <dl class="alistamiento-resumen">
+      <div><dt>Entregadas por Agua látex</dt><dd>{{ totales.entregadas }}</dd></div>
+      <div><dt>Enmasilladas</dt><dd>{{ totales.total_enmasilladas }}</dd></div>
+      <div><dt>Por enmasillar</dt><dd>{{ totales.total_pendientes }}</dd></div>
+    </dl>
+
+    <div class="alistamiento-tabla">
+      <table>
+        <thead>
+          <tr>
+            <th>Lote</th><th>Entrega</th><th>Medida y material</th><th>Estado</th>
+            <th>Entregadas</th><th>Enmasilladas</th><th>Pendientes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entrega in entregas %}
+            {% with lote=entrega.recepcion.entrega %}
+              <tr data-estado="{% if entrega.pendientes == 0 %}completa{% elif entrega.enmasilladas == 0 %}critica{% else %}parcial{% endif %}">
+                <td>{{ lote.codigo_lote }}{% if lote.orden_id %}<br><small>{{ lote.orden.numero }}</small>{% endif %}</td>
+                <td>#{{ entrega.pk }}<br><small>{{ entrega.fecha|date:"d/m/Y" }}</small></td>
+                <td>{{ lote.tamano_bomba }} · {{ lote.tipo_neumatico }}</td>
+                <td>
+                  {% if entrega.pendientes == 0 %}
+                    Completa
+                  {% elif perms.produccion.add_registroenmasillado %}
+                    <a href="{% url 'registrar_enmasillado' %}?entrega={{ entrega.pk }}">Registrar Enmasillado</a>
+                  {% else %}
+                    Pendiente
+                  {% endif %}
+                </td>
+                <td>{{ entrega.cantidad }}</td>
+                <td>{{ entrega.enmasilladas }}</td>
+                <td>{{ entrega.pendientes }}</td>
+              </tr>
+            {% endwith %}
+          {% empty %}
+            <tr><td colspan="7">No hay entregas para esta búsqueda.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if entregas.has_other_pages %}
+      <nav class="alistamiento-nav" aria-label="Páginas de Enmasillado">
+        {% if entregas.has_previous %}<a href="{% querystring pagina=entregas.previous_page_number %}">Anterior</a>{% endif %}
+        <span>Página {{ entregas.number }} de {{ entregas.paginator.num_pages }}</span>
+        {% if entregas.has_next %}<a href="{% querystring pagina=entregas.next_page_number %}">Siguiente</a>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+{% endblock %}

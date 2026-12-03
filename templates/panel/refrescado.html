@@ -1,0 +1,148 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+  <nav class="alistamiento-nav" aria-label="Refrescado">
+    <a href="{% url 'inicio' %}">Inicio</a>
+    {% if perms.produccion.view_recepcionrefrescado and perms.produccion.view_registrorefrescado %}
+      <a href="{% url 'refrescado:seguimiento' %}"{% if pantalla == "seguimiento" %} aria-current="page"{% endif %}>Seguimiento de Refrescado</a>
+    {% endif %}
+    {% if perms.produccion.add_recepcionrefrescado %}
+      <a href="{% url 'refrescado:recibir' %}"{% if pantalla == "recibir" %} aria-current="page"{% endif %}>Recibir de Enmasillado</a>
+      <a href="{% url 'refrescado:registrar_reserva' %}"{% if pantalla == "registrar_reserva" %} aria-current="page"{% endif %}>Registrar saldo de reserva</a>
+      <a href="{% url 'refrescado:usar_reserva' %}"{% if pantalla == "usar_reserva" %} aria-current="page"{% endif %}>Usar reserva</a>
+    {% endif %}
+    {% if perms.produccion.add_registrorefrescado %}
+      <a href="{% url 'refrescado:terminar' %}"{% if pantalla == "terminar" %} aria-current="page"{% endif %}>Registrar bombas terminadas</a>
+    {% endif %}
+  </nav>
+
+  <div class="panel-cabecera alistamiento-titulo"><h1>{{ titulo }}</h1></div>
+  {% for mensaje in messages %}
+    <p class="alistamiento-aviso" role="status">{{ mensaje }}</p>
+  {% endfor %}
+
+  {% if formulario %}
+    <form method="post" class="alistamiento-caja alistamiento-formulario">
+      {% csrf_token %}
+      {{ formulario.non_field_errors }}
+      {% for campo in formulario %}
+        <div class="campo">
+          {{ campo.label_tag }}
+          {{ campo }}
+          {{ campo.errors }}
+          {% if campo.name == "enmasillado" or campo.name == "recepcion" or campo.name == "reserva" %}
+            {% include "panel/resumen_lote.html" %}
+          {% endif %}
+          {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
+        </div>
+      {% endfor %}
+      <button class="boton-principal" type="submit">Guardar registro</button>
+    </form>
+    {% if pantalla == "recibir" %}
+      <script>
+        (() => {
+          const enmasillado = document.getElementById("id_enmasillado");
+          const tamano = document.getElementById("id_tamano_bomba");
+          const material = document.getElementById("id_tipo_neumatico");
+
+          function actualizar(cambio) {
+            const datos = enmasillado.selectedOptions[0]?.dataset ?? {};
+            if (cambio || !tamano.value) tamano.value = datos.tamano ?? "";
+            if (cambio || !material.value) material.value = datos.material ?? "";
+          }
+
+          enmasillado.addEventListener("change", () => actualizar(true));
+          actualizar(false);
+        })();
+      </script>
+    {% endif %}
+  {% else %}
+    <section class="alistamiento-caja alistamiento-tablero">
+      <form method="get" class="alistamiento-filtros">
+        <div class="campo">
+          <label for="buscar-refrescado">Lote, orden o reserva</label>
+          <input id="buscar-refrescado" type="search" name="q" value="{{ busqueda }}">
+        </div>
+        <button class="boton-principal" type="submit">Buscar</button>
+      </form>
+
+      <dl class="alistamiento-resumen">
+        <div><dt>Por recibir de Enmasillado</dt><dd>{{ totales.pendientes_recepcion }}</dd></div>
+        <div><dt>Bombas en reserva</dt><dd>{{ totales.en_reserva }}</dd></div>
+        <div><dt>Terminadas hoy · {{ hoy|date:"d/m/Y" }}</dt><dd>{{ terminadas_hoy }}</dd></div>
+        <div><dt>Por terminar en Refrescado</dt><dd>{{ totales.pendientes_trabajo }}</dd></div>
+      </dl>
+
+      <div class="alistamiento-tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>Lote</th><th>Fecha de Enmasillado</th><th>Registro</th><th>Medida y material</th>
+              <th>Enmasilladas</th><th>Recibidas</th><th>Por recibir</th>
+              <th>Terminadas</th><th>Por terminar</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fila in filas %}
+              {% with lote=fila.entrega.recepcion.entrega %}
+                <tr data-estado="{% if fila.por_recibir == 0 and fila.por_terminar == 0 %}completa{% elif fila.recibidas == 0 %}critica{% else %}parcial{% endif %}">
+                  <td>{{ lote.codigo_lote }}{% if lote.orden_id %}<br><small>{{ lote.orden.numero }}</small>{% endif %}</td>
+                  <td>{{ fila.fecha|date:"d/m/Y" }}</td>
+                  <td>#{{ fila.pk }}</td>
+                  <td>{{ fila.tamano }} · {{ lote.tipo_neumatico }}</td>
+                  <td>{{ fila.cantidad }}</td><td>{{ fila.recibidas }}</td><td>{{ fila.por_recibir }}</td>
+                  <td>{{ fila.terminadas }}</td><td>{{ fila.por_terminar }}</td>
+                </tr>
+              {% endwith %}
+            {% empty %}
+              <tr><td colspan="9">No hay registros de Enmasillado para esta búsqueda.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if filas.has_other_pages %}
+        <nav class="alistamiento-nav" aria-label="Páginas de Refrescado">
+          {% if filas.has_previous %}<a href="{% querystring pagina=filas.previous_page_number %}">Anterior</a>{% endif %}
+          <span>Página {{ filas.number }} de {{ filas.paginator.num_pages }}</span>
+          {% if filas.has_next %}<a href="{% querystring pagina=filas.next_page_number %}">Siguiente</a>{% endif %}
+        </nav>
+      {% endif %}
+      <h2 class="alistamiento-titulo" id="reservas-refrescado">Reservas de bombas enmasilladas</h2>
+      <div class="alistamiento-tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>Reserva</th><th>Fecha</th><th>Tamaño</th><th>Medida</th><th>Neumático</th>
+              <th>Registradas</th><th>Usadas</th><th>Disponibles</th>
+              {% if perms.produccion.add_recepcionrefrescado %}<th>Acción</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for reserva in reservas %}
+              <tr>
+                <td>{{ reserva.etiqueta_origen }}</td><td>{{ reserva.fecha|date:"d/m/Y" }}</td>
+                <td>{{ reserva.get_tamano_bomba_display }}</td><td>{{ reserva.medida|default:"—" }}</td>
+                <td>{{ reserva.get_tipo_neumatico_display }}</td>
+                <td>{{ reserva.cantidad }}</td><td>{{ reserva.utilizadas }}</td><td>{{ reserva.disponibles }}</td>
+                {% if perms.produccion.add_recepcionrefrescado %}
+                  <td>{% if reserva.disponibles > 0 %}<a href="{% url 'refrescado:usar_reserva' %}?reserva={{ reserva.pk }}">Usar reserva</a>{% else %}—{% endif %}</td>
+                {% endif %}
+              </tr>
+            {% empty %}
+              <tr><td colspan="{% if perms.produccion.add_recepcionrefrescado %}9{% else %}8{% endif %}">No hay reservas para esta búsqueda.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if reservas.has_other_pages %}
+        <nav class="alistamiento-nav" aria-label="Páginas de reservas">
+          {% if reservas.has_previous %}<a href="{% querystring reservas=reservas.previous_page_number %}#reservas-refrescado">Anterior</a>{% endif %}
+          <span>Página {{ reservas.number }} de {{ reservas.paginator.num_pages }}</span>
+          {% if reservas.has_next %}<a href="{% querystring reservas=reservas.next_page_number %}#reservas-refrescado">Siguiente</a>{% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

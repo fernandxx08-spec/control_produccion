@@ -1,0 +1,26 @@
+<div data-resumen-lote="{{ campo.id_for_label }}" role="status" hidden>
+  <dl class="alistamiento-resumen">
+    <div><dt>Lote</dt><dd data-dato="loteOrigen"></dd></div>
+    <div><dt>Tamaño de la bomba</dt><dd data-dato="loteTamano"></dd></div>
+    <div><dt>Medida</dt><dd data-dato="loteMedida"></dd></div>
+    <div><dt>Tipo de neumático</dt><dd data-dato="loteNeumatico"></dd></div>
+  </dl>
+</div>
+<script>
+  (() => {
+    const resumen = document.currentScript.previousElementSibling;
+    const selector = document.getElementById(resumen.dataset.resumenLote);
+    if (!selector) return;
+
+    function actualizar() {
+      const datos = selector.selectedOptions[0]?.dataset;
+      resumen.hidden = !datos?.loteOrigen;
+      for (const campo of resumen.querySelectorAll("[data-dato]")) {
+        campo.textContent = datos?.[campo.dataset.dato] || "—";
+      }
+    }
+
+    selector.addEventListener("change", actualizar);
+    actualizar();
+  })();
+</script>

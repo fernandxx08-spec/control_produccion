@@ -1,0 +1,60 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Registrar Enmasillado{% endblock %}
+
+{% block contenido %}
+  <nav class="alistamiento-nav" aria-label="Enmasillado">
+    <a href="{% url 'inicio' %}">Volver al inicio</a>
+    {% if perms.produccion.view_entregaagualatex and perms.produccion.view_registroenmasillado %}
+      <a href="{% url 'seguimiento_enmasillado' %}">Seguimiento de Enmasillado</a>
+    {% endif %}
+  </nav>
+  <div class="panel-cabecera alistamiento-titulo"><h1>Registrar Enmasillado</h1></div>
+
+  {% for mensaje in messages %}
+    <p class="alistamiento-aviso" role="status">{{ mensaje }}</p>
+  {% endfor %}
+
+  {% if formulario.is_bound or formulario.fields.entrega.queryset.exists %}
+    <form method="post" class="alistamiento-caja alistamiento-formulario">
+      {% csrf_token %}
+      {{ formulario.non_field_errors }}
+      {% for campo in formulario %}
+        <div class="campo">
+          {{ campo.label_tag }}
+          {{ campo }}
+          {{ campo.errors }}
+          {% if campo.name == "entrega" %}
+            {% include "panel/resumen_lote.html" %}
+          {% endif %}
+          {% if campo.name == "entrega" %}
+            <p id="saldo-enmasillado" class="alistamiento-aviso" role="status" hidden></p>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <button class="boton-principal" type="submit">Guardar registro</button>
+    </form>
+    <script>
+      (() => {
+        const entrega = document.getElementById("id_entrega");
+        const tamano = document.getElementById("id_tamano");
+        const circunferencia = document.getElementById("id_circunferencia");
+        const calidad = document.getElementById("id_calidad");
+        const saldo = document.getElementById("saldo-enmasillado");
+
+        function actualizar(cambioEntrega) {
+          const datos = entrega.selectedOptions[0]?.dataset ?? {};
+          saldo.hidden = datos.pendientes === undefined;
+          saldo.textContent = saldo.hidden ? "" : `Quedan ${datos.pendientes} bombas por enmasillar.`;
+          if (cambioEntrega || !tamano.value) tamano.value = datos.tamano ?? "";
+          if (cambioEntrega || !circunferencia.value) circunferencia.value = datos.circunferencia ?? "";
+          if (cambioEntrega || !calidad.value) calidad.value = datos.calidad ?? "";
+        }
+
+        entrega.addEventListener("change", () => actualizar(true));
+        actualizar(false);
+      })();
+    </script>
+  {% else %}
+    <p class="alistamiento-caja">Por ahora no hay entregas de Agua látex pendientes de enmasillar.</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+  <nav class="alistamiento-nav" aria-label="Bodega">
+    <a href="{% url 'inicio' %}">Inicio</a>
+    {% if perms.produccion.view_registrovulcanizada and perms.produccion.view_ingresobodegaproduccion %}
+      <a href="{% url 'bodega:seguimiento' %}"{% if not formulario %} aria-current="page"{% endif %}>Seguimiento de Bodega</a>
+    {% endif %}
+    {% if perms.produccion.add_ingresobodegaproduccion and perms.inventario.add_entradabalon %}
+      <a href="{% url 'bodega:nuevo' %}"{% if formulario %} aria-current="page"{% endif %}>Ingresar balones</a>
+    {% endif %}
+    {% if perms.inventario.view_balon and perms.inventario.view_entradabalon %}
+      <a href="{% url 'resumen_balones' %}">Balones terminados</a>
+    {% endif %}
+  </nav>
+
+  <div class="panel-cabecera alistamiento-titulo"><h1>{{ titulo }}</h1></div>
+
+  {% for mensaje in messages %}
+    <p class="alistamiento-aviso" role="status">{{ mensaje }}</p>
+  {% endfor %}
+
+  {% if formulario %}
+    {% if formulario.is_bound or formulario.fields.vulcanizada.queryset.exists %}
+      <form method="post" class="alistamiento-caja alistamiento-formulario">
+        {% csrf_token %}
+        {{ formulario.non_field_errors }}
+
+        {% for campo in formulario.hidden_fields %}
+          {{ campo }}{{ campo.errors }}
+        {% endfor %}
+
+        {% for campo in formulario.visible_fields %}
+          <div class="campo">
+            {{ campo.label_tag }}
+            {{ campo }}
+            {{ campo.errors }}
+          </div>
+        {% endfor %}
+
+        <button class="boton-principal" type="submit">Guardar ingreso</button>
+      </form>
+    {% else %}
+      <p class="alistamiento-caja">Por ahora no hay tandas pendientes de ingresar a Bodega.</p>
+    {% endif %}
+  {% else %}
+    <section class="alistamiento-caja alistamiento-tablero">
+      <form method="get" class="alistamiento-filtros">
+        <div class="campo">
+          <label for="buscar-bodega">Referencia del balón</label>
+          <input id="buscar-bodega" type="search" name="q" value="{{ busqueda }}">
+        </div>
+        <button class="boton-principal" type="submit">Buscar</button>
+      </form>
+
+      <dl class="alistamiento-resumen">
+        <div><dt>Vulcanizados</dt><dd>{{ totales.vulcanizados }}</dd></div>
+        <div><dt>Ingresados desde producción</dt><dd>{{ totales.total_ingresados }}</dd></div>
+        <div><dt>Por ingresar a Bodega</dt><dd>{{ totales.total_pendientes }}</dd></div>
+      </dl>
+
+      <div class="alistamiento-tabla">
+        <table>
+          <thead>
+            <tr>
+              <th>Tanda</th><th>Referencia y tamaño</th><th>Último ingreso</th><th>Estado</th>
+              <th>Vulcanizados</th><th>Ingresados</th><th>Pendientes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tanda in tandas %}
+              <tr data-estado="{% if tanda.pendientes == 0 %}completa{% elif tanda.ingresados == 0 %}critica{% else %}parcial{% endif %}">
+                <td>#{{ tanda.pk }}<br><small>{{ tanda.fecha|date:"d/m/Y" }}</small></td>
+                <td>{{ tanda.recepcion.asignacion.balon }}</td>
+                <td>{{ tanda.ultimo_ingreso|date:"d/m/Y H:i"|default:"—" }}</td>
+                <td>
+                  {% if tanda.pendientes == 0 %}Completo
+                  {% elif perms.produccion.add_ingresobodegaproduccion and perms.inventario.add_entradabalon %}
+                    <a href="{% url 'bodega:nuevo' %}?tanda={{ tanda.pk }}">Ingresar balones</a>
+                  {% else %}Pendiente{% endif %}
+                </td>
+                <td>{{ tanda.cantidad }}</td><td>{{ tanda.ingresados }}</td><td>{{ tanda.pendientes }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7">No hay tandas para esta búsqueda.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if tandas.has_other_pages %}
+        <nav class="alistamiento-nav" aria-label="Páginas de Bodega">
+          {% if tandas.has_previous %}<a href="{% querystring pagina=tandas.previous_page_number %}">Anterior</a>{% endif %}
+          <span>Página {{ tandas.number }} de {{ tandas.paginator.num_pages }}</span>
+          {% if tandas.has_next %}<a href="{% querystring pagina=tandas.next_page_number %}">Siguiente</a>{% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}
