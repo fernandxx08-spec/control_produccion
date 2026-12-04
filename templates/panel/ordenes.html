@@ -39,7 +39,8 @@
           {% endif %}
         </div>
       {% endfor %}
-      <button class="boton-principal" type="submit">Guardar orden</button>
+      {% url "inicio" as url_cancelar %}
+      {% include "panel/acciones_formulario.html" with guardar="Guardar orden" %}
     </form>
     {{ fotos_catalogo|json_script:"fotos-catalogo" }}
     <script>

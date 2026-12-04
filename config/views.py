@@ -95,12 +95,10 @@ SECCIONES = (
          "bodega:nuevo", ("produccion.add_ingresobodegaproduccion", "inventario.add_entradabalon")),
         ("Balones terminados", "Consulta existencias, reservas y despachos.",
          "resumen_balones", ("inventario.view_balon", "inventario.view_entradabalon")),
-        ("Materias primas", "Consulta las entradas, salidas y el saldo disponible.",
-         "resumen_inventario", ("inventario.view_materiaprima",)),
-        ("Reservar balones", "Separa unidades disponibles para un pedido.",
-         "nueva_reserva_balon", ("inventario.view_balon", "inventario.add_reservabalon")),
         ("Despachar balones", "Registra unidades que salen de bodega.",
          "nueva_salida_balon", ("inventario.view_balon", "inventario.add_salidabalon")),
+        ("Historial de despachos", "Consulta el destino de los despachos de balones.",
+         "historial_despachos", ("inventario.view_balon", "inventario.view_salidabalon")),
     )),
 )
 

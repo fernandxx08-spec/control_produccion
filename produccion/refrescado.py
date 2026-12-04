@@ -38,7 +38,7 @@ class SelectorEnmasillado(forms.Select):
             registro = value.instance
             lote = registro.entrega.recepcion.entrega
             tamano = registro.tamano if lote.orden_id else lote.tamano_bomba
-            opcion["attrs"].update(datos_opcion_lote(lote))
+            opcion["attrs"].update(datos_opcion_lote(lote, registro.calidad or registro.entrega.recepcion.calidad))
             opcion["attrs"].update({
                 "data-tamano": tamano,
                 "data-material": lote.tipo_neumatico,
@@ -71,7 +71,7 @@ class SelectorRecepcionRefrescado(forms.Select):
     def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
         opcion = super().create_option(name, value, label, selected, index, subindex, attrs)
         if value:
-            opcion["attrs"].update(datos_opcion_lote(value.instance.lote_bombas))
+            opcion["attrs"].update(datos_opcion_lote(value.instance.lote_bombas, value.instance.calidad_lote))
         return opcion
 
 

@@ -91,6 +91,8 @@ class RecepcionAguaLatexForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if "calidad" in self.fields:
+            self.fields["calidad"].required = False
         if "rematada" in self.fields:
             self.fields["rematada"].required = True
             if self.instance.pk:
@@ -128,6 +130,13 @@ class RecepcionAguaLatexForm(forms.ModelForm):
             )["total"]
             disponible = entrega.cantidad - asignadas
             recepciones = entrega.recepciones_agua_latex.filter(rematada__isnull=True)
+
+        if "calidad" in datos:
+            calidad = entrega.get_calidad_display()
+            if calidad:
+                datos["calidad"] = calidad
+            elif not datos["calidad"]:
+                self.add_error("calidad", "Este lote no tiene calidad registrada. Escríbela aquí.")
 
         recibido = recepciones.exclude(pk=self.instance.pk).aggregate(
             total=Sum("cantidad", default=0),
@@ -276,7 +285,7 @@ class RegistroEnmasilladoForm(forms.ModelForm):
             self.add_error("entrega", "La entrega seleccionada ya no existe.")
             return datos
 
-        if not datos.get("calidad"):
+        if entrega.recepcion.calidad and "calidad" in datos:
             datos["calidad"] = entrega.recepcion.calidad
 
         enmasillado = (

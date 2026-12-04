@@ -36,7 +36,7 @@ class SelectorEntregaEnmasillado(forms.Select):
             lote = entrega.recepcion.entrega
             tamano = lote.tamano_bomba.strip()
             circunferencia = lote.medida.strip()
-            opcion["attrs"].update(datos_opcion_lote(lote))
+            opcion["attrs"].update(datos_opcion_lote(lote, entrega.recepcion.calidad))
             opcion["attrs"].update({
                 "data-tamano": tamano if len(tamano) <= 30 else "",
                 "data-circunferencia": circunferencia if len(circunferencia) <= 30 else "",

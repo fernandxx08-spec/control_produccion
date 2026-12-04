@@ -1,12 +1,8 @@
-{% extends "base.html" %}
+{% extends "inventario/base_balones.html" %}
 {% block titulo %}Balones terminados{% endblock %}
-{% block contenido %}
+{% block bodega_contenido %}
 <h1>Balones terminados</h1>
-<div class="acciones">
-    {% if perms.inventario.add_salidabalon %}<a class="accion" href="{% url 'nueva_salida_balon' %}">Despachar balones</a>{% endif %}
-    {% if perms.inventario.add_reservabalon %}<a class="accion" href="{% url 'nueva_reserva_balon' %}">Reservar balones</a>{% endif %}
-    {% if perms.inventario.view_reservabalon %}<a class="accion" href="{% url 'reservas_activas' %}">Ver reservas activas</a>{% endif %}
-</div>
+<div class="alistamiento-caja alistamiento-tabla">
 <table>
     <thead><tr><th>Referencia</th><th>Tipo</th><th>Talla</th><th>Color</th><th>Unidades ingresadas</th><th>Despachadas</th><th>En bodega</th><th>Reservados</th><th>Disponibles</th></tr></thead>
     <tbody>
@@ -27,4 +23,5 @@
         {% endfor %}
     </tbody>
 </table>
+</div>
 {% endblock %}

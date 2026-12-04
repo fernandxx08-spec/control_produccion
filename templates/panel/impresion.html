@@ -30,8 +30,21 @@
           {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
         </div>
       {% endfor %}
-      <button class="boton-principal" type="submit">Guardar impresión</button>
+      {% url "inicio" as url_cancelar %}
+      {% include "panel/acciones_formulario.html" with guardar="Guardar impresión" %}
     </form>
+    <script>
+      (() => {
+        const orden = document.getElementById("id_orden");
+        const diseno = document.getElementById("id_diseno");
+        const tamano = document.getElementById("id_tamano");
+        orden.addEventListener("change", () => {
+          const datos = orden.selectedOptions[0]?.dataset;
+          diseno.value = datos?.diseno || "";
+          tamano.value = datos?.tamano || "";
+        });
+      })();
+    </script>
   {% else %}
     <section class="alistamiento-caja alistamiento-tablero">
       <form method="get" class="alistamiento-filtros">

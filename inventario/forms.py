@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from django import forms
 
-from .models import Balon, EntradaMateriaPrima, MateriaPrima
+from .models import Balon, EntradaMateriaPrima, MateriaPrima, SalidaBalon
 
 
 class SalidaMateriaPrimaForm(forms.Form):
@@ -27,9 +27,21 @@ class EntradaMateriaPrimaForm(forms.ModelForm):
         fields = ("materia_prima", "cantidad")
 
 
-class SalidaBalonForm(forms.Form):
+class MovimientoBalonForm(forms.Form):
     balon = forms.ModelChoiceField(
         label="Balón",
         queryset=Balon.objects.order_by("referencia", "talla", "color"),
     )
     cantidad = forms.IntegerField(min_value=1, max_value=2_147_483_647)
+
+
+class DestinoDespachoForm(forms.Form):
+    destino = forms.ChoiceField(choices=(("", "Selecciona un destino"), *SalidaBalon.Destino.choices))
+    detalle_destino = forms.CharField(
+        label="Referencia del destino (opcional)", max_length=150, required=False,
+        help_text="Por ejemplo, nombre del almacén o número de pedido.",
+    )
+
+
+class SalidaBalonForm(MovimientoBalonForm, DestinoDespachoForm):
+    field_order = ("balon", "cantidad", "destino", "detalle_destino")

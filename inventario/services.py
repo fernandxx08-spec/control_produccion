@@ -47,9 +47,9 @@ def _balones_disponibles(balon):
 
 
 @transaction.atomic
-def registrar_salida_balon(balon_id, cantidad):
+def registrar_salida_balon(balon_id, cantidad, *, destino="", detalle_destino=""):
     balon = Balon.objects.select_for_update().get(pk=balon_id)
-    salida = SalidaBalon(balon=balon, cantidad=cantidad)
+    salida = SalidaBalon(balon=balon, cantidad=cantidad, destino=destino, detalle_destino=detalle_destino)
     salida.full_clean()
     disponibles = _balones_disponibles(balon)
     if salida.cantidad > disponibles:
@@ -88,11 +88,14 @@ def cancelar_reserva_balon(reserva_id):
 
 
 @transaction.atomic
-def despachar_reserva_balon(reserva_id):
+def despachar_reserva_balon(reserva_id, *, destino="", detalle_destino=""):
     reserva = _bloquear_reserva_activa(reserva_id)
-    salida = SalidaBalon.objects.create(
+    salida = SalidaBalon(
         balon_id=reserva.balon_id, cantidad=reserva.cantidad,
+        destino=destino, detalle_destino=detalle_destino,
     )
+    salida.full_clean()
+    salida.save()
     reserva.estado = ReservaBalon.Estado.DESPACHADA
     reserva.save(update_fields=["estado"])
     return salida

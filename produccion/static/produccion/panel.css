@@ -664,3 +664,15 @@ body:has(.inicio-panel) .encabezado-contenido {
 .grafica-estados [data-estado="parcial"] .grafica-pista span { background: #b9790b; }
 .grafica-estados [data-estado="completa"] .grafica-pista span { background: var(--acento); }
 .grafica-enlace { display: inline-block; margin-top: 16px; color: var(--acento); font-size: .875rem; font-weight: 650; }
+
+.acciones-formulario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.acciones-formulario .boton-principal {
+  width: auto;
+  margin: 0;
+}

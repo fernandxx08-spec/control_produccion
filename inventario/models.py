@@ -113,6 +113,13 @@ class EntradaBalon(models.Model):
 
 
 class SalidaBalon(models.Model):
+    class Destino(models.TextChoices):
+        ALMACEN = "almacen", "Almacén"
+        PEDIDO = "pedido", "Pedido"
+        OTRO = "otro", "Otro destino"
+
+    destino = models.CharField(max_length=12, choices=Destino.choices, blank=True)
+    detalle_destino = models.CharField("referencia del destino", max_length=150, blank=True)
     balon = models.ForeignKey(Balon, on_delete=models.PROTECT, verbose_name="balón")
     cantidad = models.PositiveIntegerField()
     fecha = models.DateTimeField(auto_now_add=True)
