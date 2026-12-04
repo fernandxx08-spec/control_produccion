@@ -9,6 +9,18 @@ from django.urls import path
 from .models import RegistroImpresion
 
 
+class SelectorOrden(forms.Select):
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        opcion = super().create_option(name, value, label, selected, index, subindex, attrs)
+        if value:
+            orden = value.instance
+            opcion["attrs"].update({
+                "data-diseno": orden.referencia_escrita or (orden.balon.referencia if orden.balon_id else ""),
+                "data-tamano": orden.balon.talla if orden.balon_id else "",
+            })
+        return opcion
+
+
 class NuevaImpresionForm(forms.ModelForm):
     class Meta:
         model = RegistroImpresion
@@ -20,7 +32,15 @@ class NuevaImpresionForm(forms.ModelForm):
         help_texts = {
             "balones_previstos": "Multiplica la cantidad de impresiones por los balones que rinde este formato.",
         }
-        widgets = {"fecha": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
+        widgets = {
+            "orden": SelectorOrden,
+            "fecha": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        orden = self.fields["orden"]
+        orden.queryset = orden.queryset.select_related("balon").order_by("-fecha", "-pk")
 
 
 @login_required(login_url="ingresar")

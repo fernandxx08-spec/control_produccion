@@ -31,7 +31,8 @@
           {% endif %}
         </div>
       {% endfor %}
-      <button class="boton-principal" type="submit">Guardar registro</button>
+      {% url "inicio" as url_cancelar %}
+      {% include "panel/acciones_formulario.html" with guardar="Guardar registro" %}
     </form>
     <script>
       (() => {
@@ -47,7 +48,8 @@
           saldo.textContent = saldo.hidden ? "" : `Quedan ${datos.pendientes} bombas por enmasillar.`;
           if (cambioEntrega || !tamano.value) tamano.value = datos.tamano ?? "";
           if (cambioEntrega || !circunferencia.value) circunferencia.value = datos.circunferencia ?? "";
-          if (cambioEntrega || !calidad.value) calidad.value = datos.calidad ?? "";
+          calidad.readOnly = Boolean(datos.calidad);
+          if (datos.calidad || cambioEntrega) calidad.value = datos.calidad ?? "";
         }
 
         entrega.addEventListener("change", () => actualizar(true));

@@ -3,13 +3,17 @@ from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db.models import F, OuterRef, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .forms import EntradaMateriaPrimaForm, SalidaBalonForm, SalidaMateriaPrimaForm
+from .forms import (
+    DestinoDespachoForm, EntradaMateriaPrimaForm, MovimientoBalonForm,
+    SalidaBalonForm, SalidaMateriaPrimaForm,
+)
 from .models import Balon, MateriaPrima, ReservaBalon, SalidaBalon, SalidaMateriaPrima
 from .services import (
     cancelar_reserva_balon,
@@ -70,7 +74,7 @@ def nueva_salida(request):
     return render(request, "inventario/nueva_salida.html", {"form": form})
 
 
-@login_required(login_url="admin:login")
+@login_required(login_url="ingresar")
 @permission_required("inventario.view_balon", raise_exception=True)
 def resumen_balones(request):
     salidas = (
@@ -94,11 +98,13 @@ def resumen_balones(request):
     return render(request, "inventario/balones.html", {"balones": balones})
 
 
-def _formulario_balon(request, registrar, plantilla):
-    form = SalidaBalonForm(request.POST if request.method == "POST" else None)
+def _formulario_balon(request, clase_form, registrar, plantilla):
+    form = clase_form(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         try:
-            registrar(form.cleaned_data["balon"].pk, form.cleaned_data["cantidad"])
+            datos = form.cleaned_data.copy()
+            balon = datos.pop("balon")
+            registrar(balon.pk, **datos)
         except ValidationError as error:
             form.add_error(None, error)
         except Balon.DoesNotExist:
@@ -108,19 +114,19 @@ def _formulario_balon(request, registrar, plantilla):
     return render(request, plantilla, {"form": form})
 
 
-@login_required(login_url="admin:login")
+@login_required(login_url="ingresar")
 @permission_required(("inventario.view_balon", "inventario.add_salidabalon"), raise_exception=True)
 def nueva_salida_balon(request):
-    return _formulario_balon(request, registrar_salida_balon, "inventario/nueva_salida_balon.html")
+    return _formulario_balon(request, SalidaBalonForm, registrar_salida_balon, "inventario/nueva_salida_balon.html")
 
 
-@login_required(login_url="admin:login")
+@login_required(login_url="ingresar")
 @permission_required(("inventario.view_balon", "inventario.add_reservabalon"), raise_exception=True)
 def nueva_reserva_balon(request):
-    return _formulario_balon(request, registrar_reserva_balon, "inventario/nueva_reserva_balon.html")
+    return _formulario_balon(request, MovimientoBalonForm, registrar_reserva_balon, "inventario/nueva_reserva_balon.html")
 
 
-@login_required(login_url="admin:login")
+@login_required(login_url="ingresar")
 @permission_required(("inventario.view_balon", "inventario.view_reservabalon"), raise_exception=True)
 def reservas_activas(request):
     reservas = (
@@ -142,7 +148,7 @@ def _cerrar_reserva(request, reserva_id, operacion, confirmacion):
     return redirect("reservas_activas")
 
 
-@login_required(login_url="admin:login")
+@login_required(login_url="ingresar")
 @permission_required(
     ("inventario.view_balon", "inventario.view_reservabalon", "inventario.change_reservabalon"),
     raise_exception=True,
@@ -155,7 +161,7 @@ def cancelar_reserva(request, reserva_id):
     )
 
 
-@login_required(login_url="admin:login")
+@login_required(login_url="ingresar")
 @permission_required(
     (
         "inventario.view_balon", "inventario.view_reservabalon",
@@ -163,9 +169,24 @@ def cancelar_reserva(request, reserva_id):
     ),
     raise_exception=True,
 )
-@require_POST
 def despachar_reserva(request, reserva_id):
-    return _cerrar_reserva(
-        request, reserva_id, despachar_reserva_balon,
-        "Reserva despachada. La salida quedó registrada.",
+    reserva = get_object_or_404(
+        ReservaBalon.objects.select_related("balon"), pk=reserva_id, estado=ReservaBalon.Estado.ACTIVA,
     )
+    form = DestinoDespachoForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        return _cerrar_reserva(
+            request, reserva_id,
+            lambda pk: despachar_reserva_balon(pk, **form.cleaned_data),
+            "Reserva despachada. La salida quedó registrada.",
+        )
+    return render(request, "inventario/nueva_salida_balon.html", {"form": form, "reserva": reserva})
+
+
+@login_required(login_url="ingresar")
+@permission_required(("inventario.view_balon", "inventario.view_salidabalon"), raise_exception=True)
+def historial_despachos(request):
+    salidas = SalidaBalon.objects.select_related("balon").order_by("-fecha", "-pk")
+    return render(request, "inventario/despachos.html", {
+        "salidas": Paginator(salidas, 20).get_page(request.GET.get("pagina")),
+    })

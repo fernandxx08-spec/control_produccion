@@ -6,6 +6,7 @@
     {% csrf_token %}
     {{ form.as_p }}
     <button type="submit">Guardar salida</button>
+    <a href="{% url 'resumen_inventario' %}">Cancelar</a>
 </form>
 <p><a href="{% url 'resumen_inventario' %}">Volver al inventario</a></p>
 {% endblock %}

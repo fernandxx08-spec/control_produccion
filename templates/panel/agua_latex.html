@@ -35,8 +35,30 @@
           {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
         </div>
       {% endfor %}
-      <button class="boton-principal" type="submit">Guardar</button>
+      {% url "inicio" as url_cancelar %}
+      {% include "panel/acciones_formulario.html" with guardar="Guardar" %}
     </form>
+    <script>
+      (() => {
+        const origen = document.getElementById("id_rematada") || document.getElementById("id_recepcion");
+        const calidad = document.getElementById("id_calidad");
+        const cantidad = document.getElementById("id_cantidad");
+        if (!origen || !cantidad) return;
+
+        function completar(cambio) {
+          const datos = origen.selectedOptions[0]?.dataset;
+          if (calidad) {
+            const conocida = datos?.loteCalidad || "";
+            calidad.readOnly = Boolean(conocida);
+            if (conocida || cambio) calidad.value = conocida;
+          }
+          if (cambio || !cantidad.value) cantidad.value = datos?.saldo ?? "";
+        }
+
+        origen.addEventListener("change", () => completar(true));
+        if (!origen.form.querySelector(".errorlist")) completar(false);
+      })();
+    </script>
   {% else %}
     <section class="alistamiento-caja alistamiento-tablero">
       <form method="get" class="alistamiento-filtros">
@@ -46,26 +68,6 @@
         </div>
         <button class="boton-principal" type="submit">Buscar</button>
       </form>
-      {% if pantalla == "recibir" %}
-        <script>
-          (() => {
-            const rematada = document.getElementById("id_rematada");
-            const calidad = document.getElementById("id_calidad");
-            const cantidad = document.getElementById("id_cantidad");
-
-            function completarRecepcion() {
-              const datos = rematada.selectedOptions[0]?.dataset;
-              calidad.value = datos?.calidad ?? "";
-              cantidad.value = datos?.saldo ?? "";
-            }
-
-            rematada.addEventListener("change", completarRecepcion);
-            {% if not formulario.is_bound %}
-              completarRecepcion();
-            {% endif %}
-          })();
-        </script>
-      {% endif %}
 
       <dl class="alistamiento-resumen">
         <div><dt>Recibidas en Agua látex</dt><dd>{{ totales.recibidas }}</dd></div>

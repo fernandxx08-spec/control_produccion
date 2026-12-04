@@ -1,0 +1,30 @@
+{% extends "inventario/base_balones.html" %}
+{% block titulo %}Historial de despachos{% endblock %}
+{% block bodega_contenido %}
+<h1>Historial de despachos</h1>
+<div class="alistamiento-caja">
+  <div class="alistamiento-tabla">
+    <table>
+      <thead><tr><th>Fecha</th><th>Balón</th><th>Cantidad</th><th>Destino</th><th>Referencia del destino</th></tr></thead>
+      <tbody>
+        {% for salida in salidas %}
+          <tr>
+            <td>{{ salida.fecha|date:"d/m/Y H:i" }}</td><td>{{ salida.balon }}</td>
+            <td>{{ salida.cantidad }}</td><td>{{ salida.get_destino_display|default:"—" }}</td>
+            <td>{{ salida.detalle_destino|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5">Todavía no hay despachos registrados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if salidas.has_other_pages %}
+    <nav class="alistamiento-nav" aria-label="Páginas de despachos">
+      {% if salidas.has_previous %}<a href="{% querystring pagina=salidas.previous_page_number %}">Anterior</a>{% endif %}
+      <span>Página {{ salidas.number }} de {{ salidas.paginator.num_pages }}</span>
+      {% if salidas.has_next %}<a href="{% querystring pagina=salidas.next_page_number %}">Siguiente</a>{% endif %}
+    </nav>
+  {% endif %}
+</div>
+{% endblock %}

@@ -13,6 +13,9 @@
     {% if perms.inventario.view_balon and perms.inventario.view_entradabalon %}
       <a href="{% url 'resumen_balones' %}">Balones terminados</a>
     {% endif %}
+    {% if perms.inventario.view_balon and perms.inventario.add_salidabalon %}
+      <a href="{% url 'nueva_salida_balon' %}">Despachar balones</a>
+    {% endif %}
   </nav>
 
   <div class="panel-cabecera alistamiento-titulo"><h1>{{ titulo }}</h1></div>
@@ -39,7 +42,8 @@
           </div>
         {% endfor %}
 
-        <button class="boton-principal" type="submit">Guardar ingreso</button>
+        {% url "inicio" as url_cancelar %}
+        {% include "panel/acciones_formulario.html" with guardar="Guardar ingreso" %}
       </form>
     {% else %}
       <p class="alistamiento-caja">Por ahora no hay tandas pendientes de ingresar a Bodega.</p>

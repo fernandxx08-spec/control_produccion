@@ -30,7 +30,8 @@
             {{ campo.errors }}
           </div>
         {% endfor %}
-        <button class="boton-principal" type="submit">Guardar corte</button>
+        {% url "inicio" as url_cancelar %}
+        {% include "panel/acciones_formulario.html" with guardar="Guardar corte" %}
       </form>
     {% else %}
       <p class="alistamiento-caja">Por ahora no hay tiradas pendientes de Corte.</p>

@@ -10,6 +10,7 @@ urlpatterns = [
     path("salidas/nueva/", views.nueva_salida, name="nueva_salida"),
     path("balones/", views.resumen_balones, name="resumen_balones"),
     path("balones/fotos/<str:archivo>/", foto_balon, name="foto_balon"),
+    path("balones/salidas/", views.historial_despachos, name="historial_despachos"),
     path("balones/salidas/nueva/", views.nueva_salida_balon, name="nueva_salida_balon"),
     path("balones/reservas/nueva/", views.nueva_reserva_balon, name="nueva_reserva_balon"),
     path("balones/reservas/", views.reservas_activas, name="reservas_activas"),

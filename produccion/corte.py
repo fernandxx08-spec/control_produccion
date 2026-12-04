@@ -20,6 +20,7 @@ class OpcionImpresion(forms.ModelChoiceField):
     def label_from_instance(self, tirada):
         return (
             f"{tirada.orden.numero} · {tirada.diseno} · "
+            f"Tamaño {tirada.tamano} · {tirada.tipo_material} · "
             f"{tirada.rollo or 'Sin rollo'} · #{tirada.pk} · "
             f"{tirada.balones_previstos} previstos"
         )

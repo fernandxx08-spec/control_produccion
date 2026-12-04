@@ -1,11 +1,11 @@
-{% extends "base.html" %}
+{% extends "inventario/base_balones.html" %}
 {% block titulo %}Reservar balones{% endblock %}
-{% block contenido %}
+{% block bodega_contenido %}
 <h1>Reservar balones</h1>
-<form method="post">
+<form method="post" class="alistamiento-caja alistamiento-formulario">
     {% csrf_token %}
     {{ form.as_p }}
-    <button type="submit">Guardar reserva</button>
+    {% url "resumen_balones" as url_cancelar %}
+    {% include "panel/acciones_formulario.html" with guardar="Guardar reserva" %}
 </form>
-<p><a href="{% url 'resumen_balones' %}">Volver a balones terminados</a></p>
 {% endblock %}

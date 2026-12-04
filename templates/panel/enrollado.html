@@ -29,7 +29,8 @@
           {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
         </div>
       {% endfor %}
-      <button class="boton-principal" type="submit">Guardar lote</button>
+      {% url "inicio" as url_cancelar %}
+      {% include "panel/acciones_formulario.html" with guardar="Guardar lote" %}
     </form>
   {% else %}
     <section class="alistamiento-caja alistamiento-tablero">

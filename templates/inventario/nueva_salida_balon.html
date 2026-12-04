@@ -1,11 +1,16 @@
-{% extends "base.html" %}
-{% block titulo %}Despachar balones{% endblock %}
-{% block contenido %}
-<h1>Despachar balones</h1>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Guardar despacho</button>
+{% extends "inventario/base_balones.html" %}
+{% block titulo %}{% if reserva %}Despachar reserva{% else %}Despachar balones{% endif %}{% endblock %}
+{% block bodega_contenido %}
+<h1>{% if reserva %}Despachar reserva{% else %}Despachar balones{% endif %}</h1>
+<form method="post" class="alistamiento-caja alistamiento-formulario">
+  {% csrf_token %}
+  {% if reserva %}<p>{{ reserva.balon }} · {{ reserva.cantidad }} unidades reservadas</p>{% endif %}
+  {{ form.as_p }}
+  {% if reserva %}
+    {% url "reservas_activas" as url_cancelar %}
+  {% else %}
+    {% url "resumen_balones" as url_cancelar %}
+  {% endif %}
+  {% include "panel/acciones_formulario.html" with guardar="Guardar despacho" %}
 </form>
-<p><a href="{% url 'resumen_balones' %}">Volver a balones terminados</a></p>
 {% endblock %}

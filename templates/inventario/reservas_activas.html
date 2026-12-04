@@ -1,8 +1,8 @@
-{% extends "base.html" %}
+{% extends "inventario/base_balones.html" %}
 {% block titulo %}Reservas activas{% endblock %}
-{% block contenido %}
+{% block bodega_contenido %}
 <h1>Reservas activas</h1>
-<p><a class="accion" href="{% url 'resumen_balones' %}">Volver a balones terminados</a></p>
+<div class="alistamiento-caja alistamiento-tabla">
 <table>
     <thead><tr><th>Balón</th><th>Unidades reservadas</th><th>Fecha</th><th>Acciones</th></tr></thead>
     <tbody>
@@ -18,9 +18,7 @@
                         {% csrf_token %}<button type="submit">Cancelar reserva</button>
                     </form>
                     {% if perms.inventario.add_salidabalon %}
-                    <form method="post" action="{% url 'despachar_reserva' reserva.pk %}">
-                        {% csrf_token %}<button type="submit">Despachar reserva</button>
-                    </form>
+                    <a class="boton-admin" href="{% url 'despachar_reserva' reserva.pk %}">Despachar reserva</a>
                     {% endif %}
                 </div>
                 {% endif %}
@@ -31,4 +29,5 @@
         {% endfor %}
     </tbody>
 </table>
+</div>
 {% endblock %}

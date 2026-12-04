@@ -291,6 +291,13 @@ class RecepcionRefrescado(models.Model):
         ]
 
     @property
+    def calidad_lote(self):
+        if self.enmasillado_id:
+            registro = self.enmasillado
+            return registro.calidad or registro.entrega.recepcion.calidad
+        return ""
+
+    @property
     def lote_bombas(self):
         if self.reserva_id:
             return self.reserva

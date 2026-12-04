@@ -37,7 +37,8 @@
             </dl>
           {% endif %}
         {% endfor %}
-        <button class="boton-principal" type="submit">Guardar vulcanizado</button>
+        {% url "inicio" as url_cancelar %}
+        {% include "panel/acciones_formulario.html" with guardar="Guardar vulcanizado" %}
       </form>
       <script src="{% static 'produccion/recepcion_armado.js' %}" defer></script>
     {% else %}

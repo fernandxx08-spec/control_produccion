@@ -28,7 +28,8 @@
           {{ campo.errors }}
         </div>
       {% endfor %}
-      <button class="boton-principal" type="submit">Guardar repujado</button>
+      {% url "inicio" as url_cancelar %}
+      {% include "panel/acciones_formulario.html" with guardar="Guardar repujado" %}
     </form>
   {% else %}
     <section class="alistamiento-caja alistamiento-tablero">
