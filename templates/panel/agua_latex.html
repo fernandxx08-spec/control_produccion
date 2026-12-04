@@ -46,6 +46,26 @@
         </div>
         <button class="boton-principal" type="submit">Buscar</button>
       </form>
+      {% if pantalla == "recibir" %}
+        <script>
+          (() => {
+            const rematada = document.getElementById("id_rematada");
+            const calidad = document.getElementById("id_calidad");
+            const cantidad = document.getElementById("id_cantidad");
+
+            function completarRecepcion() {
+              const datos = rematada.selectedOptions[0]?.dataset;
+              calidad.value = datos?.calidad ?? "";
+              cantidad.value = datos?.saldo ?? "";
+            }
+
+            rematada.addEventListener("change", completarRecepcion);
+            {% if not formulario.is_bound %}
+              completarRecepcion();
+            {% endif %}
+          })();
+        </script>
+      {% endif %}
 
       <dl class="alistamiento-resumen">
         <div><dt>Recibidas en Agua látex</dt><dd>{{ totales.recibidas }}</dd></div>

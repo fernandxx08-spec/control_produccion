@@ -35,7 +35,11 @@ class SelectorLoteAguaLatex(forms.Select):
     def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
         opcion = super().create_option(name, value, label, selected, index, subindex, attrs)
         if value:
-            opcion["attrs"].update(datos_opcion_lote(value.instance.entrega))
+            registro = value.instance
+            lote = registro.entrega
+            opcion["attrs"].update(datos_opcion_lote(lote))
+            opcion["attrs"]["data-calidad"] = lote.get_calidad_display()
+            opcion["attrs"]["data-saldo"] = registro.saldo
         return opcion
 
 
@@ -49,11 +53,24 @@ class RecibirAguaLatexForm(RecepcionAguaLatexForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["calidad"].required = False
         self.fields["rematada"].queryset = RegistroRematada.objects.select_related(
             "entrega__orden",
         ).annotate(
             saldo=F("cantidad_total") - Sum("recepciones_agua_latex__cantidad", default=0),
         ).filter(saldo__gt=0).order_by("-fecha", "-pk")
+        
+    def clean(self):
+        datos = super().clean()
+        if datos.get("rematada") and datos.get("calidad") == "":
+            calidad = datos["rematada"].entrega.get_calidad_display()
+            if calidad:
+                datos["calidad"] = calidad
+            else:
+                self.add_error(
+                    "calidad", "Este lote no tiene calidad registrada. Escríbela aquí.",
+                )
+        return datos
 
 
 class EnviarEnmasilladoForm(EntregaAguaLatexForm):

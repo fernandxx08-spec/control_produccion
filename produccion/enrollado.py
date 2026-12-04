@@ -23,8 +23,7 @@ class NuevoEnrolladoForm(EntregaEnrolladoForm):
         widgets = {"fecha": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
         labels = {"cantidad": "Cantidad"}
         help_texts = {
-            "medida": "Escribe la medida como está en la planilla, por ejemplo 44.5.",
-            "firma_responsable": "Escribe el nombre de quien firma o confirma la fila.",
+        
         }
 
     def __init__(self, *args, **kwargs):
