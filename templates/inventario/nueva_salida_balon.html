@@ -1,11 +1,28 @@
 {% extends "inventario/base_balones.html" %}
 {% block titulo %}{% if reserva %}Despachar reserva{% else %}Despachar balones{% endif %}{% endblock %}
 {% block bodega_contenido %}
-<h1>{% if reserva %}Despachar reserva{% else %}Despachar balones{% endif %}</h1>
-<form method="post" class="alistamiento-caja alistamiento-formulario">
+<div class="panel-cabecera alistamiento-titulo">
+  <h1>{% if reserva %}Despachar reserva{% else %}Despachar balones{% endif %}</h1>
+</div>
+<form method="post" class="alistamiento-caja alistamiento-formulario despacho-formulario">
   {% csrf_token %}
-  {% if reserva %}<p>{{ reserva.balon }} · {{ reserva.cantidad }} unidades reservadas</p>{% endif %}
-  {{ form.as_p }}
+  {{ form.non_field_errors }}
+  {% if reserva %}
+    <dl class="alistamiento-resumen">
+      <div><dt>Balón reservado</dt><dd>{{ reserva.balon }}</dd></div>
+      <div><dt>Unidades reservadas</dt><dd>{{ reserva.cantidad }}</dd></div>
+    </dl>
+  {% endif %}
+  <div class="despacho-campos">
+    {% for campo in form %}
+      <div class="campo{% if campo.name == 'cantidad' or campo.name == 'destino' %} despacho-campo-corto{% endif %}">
+        {{ campo.label_tag }}
+        {{ campo }}
+        {{ campo.errors }}
+        {% if campo.help_text %}<small id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</small>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
   {% if reserva %}
     {% url "reservas_activas" as url_cancelar %}
   {% else %}

@@ -9,10 +9,10 @@
       <a href="{% url 'bodega:nuevo' %}">Ingresar balones vulcanizados</a>
     {% endif %}
     {% if perms.inventario.view_balon %}
-      <a href="{% url 'resumen_balones' %}">Balones terminados</a>
-      {% if perms.inventario.add_salidabalon %}<a href="{% url 'nueva_salida_balon' %}">Despachar balones</a>{% endif %}
-      {% if perms.inventario.view_salidabalon %}<a href="{% url 'historial_despachos' %}">Historial de despachos</a>{% endif %}
-      {% if perms.inventario.view_reservabalon %}<a href="{% url 'reservas_activas' %}">Reservas activas</a>{% endif %}
+      <a href="{% url 'resumen_balones' %}"{% if request.resolver_match.url_name == "resumen_balones" %} aria-current="page"{% endif %}>Balones terminados</a>
+      {% if perms.inventario.add_salidabalon %}<a href="{% url 'nueva_salida_balon' %}"{% if request.resolver_match.url_name == "nueva_salida_balon" or request.resolver_match.url_name == "despachar_reserva" %} aria-current="page"{% endif %}>Despachar balones</a>{% endif %}
+      {% if perms.inventario.view_salidabalon %}<a href="{% url 'historial_despachos' %}"{% if request.resolver_match.url_name == "historial_despachos" %} aria-current="page"{% endif %}>Historial de despachos</a>{% endif %}
+      {% if perms.inventario.view_reservabalon %}<a href="{% url 'reservas_activas' %}"{% if request.resolver_match.url_name == "reservas_activas" %} aria-current="page"{% endif %}>Reservas activas</a>{% endif %}
     {% endif %}
   </nav>
   {% for mensaje in messages %}
