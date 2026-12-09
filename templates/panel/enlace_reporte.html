@@ -1,0 +1,3 @@
+{% load reportes_diarios %}
+{% url_reporte_diario user etapa as reporte_url %}
+{% if reporte_url %}<a href="{{ reporte_url }}">Reporte diario</a>{% endif %}

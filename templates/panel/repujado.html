@@ -10,6 +10,7 @@
     {% if perms.produccion.add_registrorepujado %}
       <a href="{% url 'repujado:nuevo' %}"{% if formulario %} aria-current="page"{% endif %}>Registrar repujado</a>
     {% endif %}
+    {% include "panel/enlace_reporte.html" with etapa="repujado" %}
   </nav>
 
   <div class="panel-cabecera alistamiento-titulo"><h1>{{ titulo }}</h1></div>

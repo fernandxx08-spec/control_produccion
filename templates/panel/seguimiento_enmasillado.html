@@ -7,7 +7,9 @@
     <a href="{% url 'seguimiento_enmasillado' %}" aria-current="page">Seguimiento de Enmasillado</a>
     {% if perms.produccion.add_registroenmasillado %}
       <a href="{% url 'registrar_enmasillado' %}">Registrar Enmasillado</a>
+      <a href="{% url 'registrar_enmasillado_independiente' %}">Lote independiente</a>
     {% endif %}
+    {% include "panel/enlace_reporte.html" with etapa="enmasillado" %}
   </nav>
 
   <div class="panel-cabecera alistamiento-titulo">
@@ -17,7 +19,7 @@
   <section class="alistamiento-caja alistamiento-tablero">
     <form method="get" class="alistamiento-filtros">
       <div class="campo">
-        <label for="buscar-enmasillado">Lote u orden</label>
+        <label for="buscar-enmasillado">Lote, orden o referencia</label>
         <input id="buscar-enmasillado" type="search" name="q" value="{{ busqueda }}">
       </div>
       <button class="boton-principal" type="submit">Buscar</button>
@@ -70,6 +72,39 @@
         {% if entregas.has_previous %}<a href="{% querystring pagina=entregas.previous_page_number %}">Anterior</a>{% endif %}
         <span>Página {{ entregas.number }} de {{ entregas.paginator.num_pages }}</span>
         {% if entregas.has_next %}<a href="{% querystring pagina=entregas.next_page_number %}">Siguiente</a>{% endif %}
+      </nav>
+    {% endif %}
+
+    <h2>Lotes independientes</h2>
+    <div class="alistamiento-tabla">
+      <table>
+        <thead>
+          <tr>
+            <th>Lote</th><th>Fecha</th><th>Referencia</th><th>Tamaño y material</th>
+            <th>Calidad</th><th>Responsable</th><th>Enmasilladas</th><th>Enviadas a Refrescado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for registro in independientes %}
+            <tr>
+              <td>{{ registro.reserva.etiqueta_origen }}</td>
+              <td>{{ registro.reserva.fecha|date:"d/m/Y" }}</td>
+              <td>{{ registro.referencia|default:"—" }}</td>
+              <td>{{ registro.reserva.get_tamano_bomba_display }} · {{ registro.reserva.get_tipo_neumatico_display }}</td>
+              <td>{{ registro.get_calidad_display }}</td><td>{{ registro.responsable }}</td>
+              <td>{{ registro.reserva.cantidad }}</td><td>{{ registro.enviadas }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="8">No hay lotes independientes para esta búsqueda.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if independientes.has_other_pages %}
+      <nav class="alistamiento-nav" aria-label="Páginas de lotes independientes">
+        {% if independientes.has_previous %}<a href="{% querystring independientes=independientes.previous_page_number %}">Anterior</a>{% endif %}
+        <span>Página {{ independientes.number }} de {{ independientes.paginator.num_pages }}</span>
+        {% if independientes.has_next %}<a href="{% querystring independientes=independientes.next_page_number %}">Siguiente</a>{% endif %}
       </nav>
     {% endif %}
   </section>

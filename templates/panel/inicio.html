@@ -29,6 +29,15 @@
     {% endif %}
 
     <div class="inicio-secciones">
+      {% if user.is_staff and user.is_superuser %}
+        <div class="panel-cabecera alistamiento-caja">
+          <div>
+            <h2>Reportes diarios</h2>
+            <p>{{ reportes_hoy }} reporte{{ reportes_hoy|pluralize }} recibido{{ reportes_hoy|pluralize }} hoy</p>
+          </div>
+          <a class="boton-admin" href="{% url 'reportes:diario' %}">Ver reportes del día</a>
+        </div>
+      {% endif %}
       {% if resumen %}
         {% include "panel/graficas.html" %}
       {% endif %}
