@@ -18,6 +18,7 @@
     {% if perms.produccion.add_recepcionarmado %}
       <a href="{% url 'alistamiento:recibir' %}"{% if pantalla == "recibir" %} aria-current="page"{% endif %}>Recibir pedidos</a>
     {% endif %}
+    {% include "panel/enlace_reporte.html" with etapa="armado" %}
   </nav>
 
   <div class="panel-cabecera alistamiento-titulo">

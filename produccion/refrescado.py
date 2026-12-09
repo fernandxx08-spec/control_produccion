@@ -86,14 +86,14 @@ class TerminarRefrescadoForm(RegistroRefrescadoForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["recepcion"].queryset = RecepcionRefrescado.objects.select_related(
-            f"enmasillado__{RUTA_LOTE}__orden", "reserva",
+            f"enmasillado__{RUTA_LOTE}__orden", "reserva__enmasillado_independiente",
         ).annotate(
             por_terminar=F("cantidad") - Sum("registros_refrescado__cantidad", default=0),
         ).filter(por_terminar__gt=0).order_by("-fecha", "-pk")
 
 
 def reservas_con_saldo():
-    return ReservaRefrescado.objects.annotate(
+    return ReservaRefrescado.objects.select_related("enmasillado_independiente").annotate(
         utilizadas=Sum("recepciones_refrescado__cantidad", default=0),
     ).annotate(
         disponibles=F("cantidad") - F("utilizadas"),
@@ -112,8 +112,11 @@ class SelectorReserva(forms.Select):
         opcion = super().create_option(name, value, label, selected, index, subindex, attrs)
         if value:
             reserva = value.instance
-            opcion["attrs"].update(datos_opcion_lote(reserva))
-            opcion["label"] = f"{reserva} · {reserva.disponibles} disponibles"
+            independiente = getattr(reserva, "enmasillado_independiente", None)
+            calidad = independiente.get_calidad_display() if independiente else ""
+            opcion["attrs"].update(datos_opcion_lote(reserva, calidad))
+            referencia = f" · {independiente.referencia}" if independiente and independiente.referencia else ""
+            opcion["label"] = f"{reserva}{referencia} · {reserva.disponibles} disponibles"
         return opcion
 
 
@@ -174,6 +177,7 @@ def seguimiento(request):
             Q(tamano_bomba__iexact=busqueda)
             | Q(tipo_neumatico__icontains=busqueda)
             | Q(medida__icontains=busqueda)
+            | Q(enmasillado_independiente__referencia__icontains=busqueda)
         )
         codigo_reserva = re.fullmatch(r"(?:RV-)?([0-9]{1,18})", busqueda, re.IGNORECASE)
         if codigo_reserva:

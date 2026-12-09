@@ -14,6 +14,7 @@
       {% if perms.inventario.view_salidabalon %}<a href="{% url 'historial_despachos' %}">Historial de despachos</a>{% endif %}
       {% if perms.inventario.view_reservabalon %}<a href="{% url 'reservas_activas' %}">Reservas activas</a>{% endif %}
     {% endif %}
+    {% include "panel/enlace_reporte.html" with etapa="bodega" %}
   </nav>
   {% for mensaje in messages %}
     <p class="alistamiento-aviso" role="status">{{ mensaje }}</p>

@@ -1,0 +1,43 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Reporte diario de {{ nombre_etapa }}{% endblock %}
+
+{% block contenido %}
+  <nav class="alistamiento-nav" aria-label="Reportes de producción">
+    <a href="{% url 'inicio' %}">Inicio</a>
+    <a href="{% url 'reportes:etapa' etapa %}" aria-current="page">Reporte diario</a>
+    {% if user.is_staff and user.is_superuser %}
+      <a href="{% url 'reportes:diario' %}">Reportes de Administración</a>
+    {% endif %}
+  </nav>
+
+  <div class="panel-cabecera alistamiento-titulo">
+    <h1>Reporte diario de {{ nombre_etapa }}</h1>
+  </div>
+  {% for mensaje in messages %}
+    <p class="alistamiento-aviso" role="status">{{ mensaje }}</p>
+  {% endfor %}
+
+  <section class="alistamiento-caja alistamiento-formulario">
+    {% include "panel/fecha_reporte.html" %}
+    {% if fecha %}
+      <h2>Trabajo del {{ fecha|date:"d/m/Y" }}</h2>
+      <form method="post" action="?fecha={{ fecha|date:'Y-m-d' }}">
+        {% csrf_token %}
+        {{ formulario.non_field_errors }}
+        <div class="campo">
+          {{ formulario.detalle.label_tag }}
+          {{ formulario.detalle }}
+          {{ formulario.detalle.errors }}
+          <small id="{{ formulario.detalle.auto_id }}_helptext">{{ formulario.detalle.help_text }}</small>
+        </div>
+        {% url "inicio" as url_cancelar %}
+        <div class="alistamiento-titulo">
+          {% include "panel/acciones_formulario.html" with guardar="Guardar reporte" %}
+        </div>
+      </form>
+      {% if reporte %}
+        <p><a href="{% url 'reportes:pdf_etapa' etapa %}?fecha={{ fecha|date:'Y-m-d' }}">Descargar mi reporte en PDF</a></p>
+      {% endif %}
+    {% endif %}
+  </section>
+{% endblock %}

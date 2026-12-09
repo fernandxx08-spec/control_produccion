@@ -16,6 +16,7 @@
     {% if perms.inventario.view_balon and perms.inventario.add_salidabalon %}
       <a href="{% url 'nueva_salida_balon' %}">Despachar balones</a>
     {% endif %}
+    {% include "panel/enlace_reporte.html" with etapa="bodega" %}
   </nav>
 
   <div class="panel-cabecera alistamiento-titulo"><h1>{{ titulo }}</h1></div>

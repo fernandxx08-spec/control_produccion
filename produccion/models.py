@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 from inventario.fotos import AlmacenFotosBalon, nombre_foto_balon
@@ -250,6 +251,21 @@ class ReservaRefrescado(models.Model):
         return f"{self.etiqueta_origen} · {self.get_tamano_bomba_display()} · {self.get_tipo_neumatico_display()}"
 
 
+class EnmasilladoIndependiente(models.Model):
+    reserva = models.OneToOneField(
+        ReservaRefrescado, on_delete=models.PROTECT, related_name="enmasillado_independiente",
+    )
+    referencia = models.CharField(max_length=120, blank=True)
+    calidad = models.CharField(max_length=20, choices=EntregaEnrollado.Calidad.choices)
+    masilla = models.CharField(max_length=80)
+    capas = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
+    responsable = models.CharField(max_length=100)
+    observaciones = models.TextField(blank=True)
+
+    def __str__(self):
+        return self.referencia or self.reserva.etiqueta_origen
+
+
 class RecepcionRefrescado(models.Model):
     enmasillado = models.ForeignKey(
         RegistroEnmasillado,
@@ -295,7 +311,8 @@ class RecepcionRefrescado(models.Model):
         if self.enmasillado_id:
             registro = self.enmasillado
             return registro.calidad or registro.entrega.recepcion.calidad
-        return ""
+        independiente = getattr(self.reserva, "enmasillado_independiente", None)
+        return independiente.get_calidad_display() if independiente else ""
 
     @property
     def lote_bombas(self):
@@ -620,3 +637,37 @@ class IngresoBodegaProduccion(models.Model):
 
     def __str__(self):
         return f"{self.vulcanizada} · {self.entrada.cantidad} ingresados a bodega"
+
+
+
+class ReporteDiario(models.Model):
+    class Etapa(models.TextChoices):
+        ENROLLADO = "enrollado", "Enrollado"
+        REMATADA = "rematada", "Rematada"
+        AGUA_LATEX = "agua-latex", "Agua látex"
+        ENMASILLADO = "enmasillado", "Enmasillado"
+        REFRESCADO = "refrescado", "Refrescado"
+        IMPRESION = "impresion", "Impresión"
+        CORTE = "corte", "Corte"
+        REPUJADO = "repujado", "Repujado"
+        ARMADO = "armado", "Alistamiento y armado"
+        VULCANIZADO = "vulcanizado", "Vulcanizado"
+        BODEGA = "bodega", "Bodega"
+
+    etapa = models.CharField(max_length=24, choices=Etapa.choices)
+    fecha = models.DateField(default=timezone.localdate)
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    detalle = models.TextField("trabajo realizado", max_length=3000)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("etapa", "autor_id")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("fecha", "etapa", "autor"),
+                name="produccion_reporte_diario_unico",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.get_etapa_display()} · {self.fecha:%d/%m/%Y} · {self.autor}"

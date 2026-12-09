@@ -1,5 +1,5 @@
 {% extends "panel/base.html" %}
-{% block titulo %}Registrar Enmasillado{% endblock %}
+{% block titulo %}{% if independiente %}Registrar lote independiente{% else %}Registrar Enmasillado{% endif %}{% endblock %}
 
 {% block contenido %}
   <nav class="alistamiento-nav" aria-label="Enmasillado">
@@ -7,14 +7,19 @@
     {% if perms.produccion.view_entregaagualatex and perms.produccion.view_registroenmasillado %}
       <a href="{% url 'seguimiento_enmasillado' %}">Seguimiento de Enmasillado</a>
     {% endif %}
+    {% if perms.produccion.add_registroenmasillado %}
+      <a href="{% url 'registrar_enmasillado' %}"{% if not independiente %} aria-current="page"{% endif %}>Desde Agua látex</a>
+      <a href="{% url 'registrar_enmasillado_independiente' %}"{% if independiente %} aria-current="page"{% endif %}>Lote independiente</a>
+    {% endif %}
+    {% include "panel/enlace_reporte.html" with etapa="enmasillado" %}
   </nav>
-  <div class="panel-cabecera alistamiento-titulo"><h1>Registrar Enmasillado</h1></div>
+  <div class="panel-cabecera alistamiento-titulo"><h1>{% if independiente %}Registrar lote independiente{% else %}Registrar Enmasillado{% endif %}</h1></div>
 
   {% for mensaje in messages %}
     <p class="alistamiento-aviso" role="status">{{ mensaje }}</p>
   {% endfor %}
 
-  {% if formulario.is_bound or formulario.fields.entrega.queryset.exists %}
+  {% if independiente or formulario.is_bound or formulario.fields.entrega.queryset.exists %}
     <form method="post" class="alistamiento-caja alistamiento-formulario">
       {% csrf_token %}
       {{ formulario.non_field_errors }}
@@ -34,6 +39,7 @@
       {% url "inicio" as url_cancelar %}
       {% include "panel/acciones_formulario.html" with guardar="Guardar registro" %}
     </form>
+    {% if not independiente %}
     <script>
       (() => {
         const entrega = document.getElementById("id_entrega");
@@ -56,6 +62,7 @@
         actualizar(false);
       })();
     </script>
+    {% endif %}
   {% else %}
     <p class="alistamiento-caja">Por ahora no hay entregas de Agua látex pendientes de enmasillar.</p>
   {% endif %}

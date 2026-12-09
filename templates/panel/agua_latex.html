@@ -13,6 +13,7 @@
     {% if perms.produccion.add_entregaagualatex %}
       <a href="{% url 'agua_latex:entregar' %}"{% if pantalla == "entregar" %} aria-current="page"{% endif %}>Entregar a Enmasillado</a>
     {% endif %}
+    {% include "panel/enlace_reporte.html" with etapa="agua-latex" %}
   </nav>
 
   <div class="panel-cabecera alistamiento-titulo"><h1>{{ titulo }}</h1></div>

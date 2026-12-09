@@ -2,6 +2,9 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
+from django.utils.timezone import localdate
+
+from produccion.models import ReporteDiario
 from .resumen_panel import resumen_produccion
 
 
@@ -40,6 +43,8 @@ SECCIONES = (
          "seguimiento_enmasillado", ("produccion.view_entregaagualatex", "produccion.view_registroenmasillado")),
         ("Registrar Enmasillado", "Escoge una entrega y registra cuántas bombas trabajaste.",
          "registrar_enmasillado", ("produccion.add_registroenmasillado",)),
+        ("Registrar lote independiente", "Guarda bombas enmasilladas listas para Refrescado.",
+         "registrar_enmasillado_independiente", ("produccion.add_registroenmasillado",)),
     )),
     ("Refrescado", (
         ("Seguimiento de Refrescado", "Consulta las bombas por recibir, por terminar y terminadas hoy.",
@@ -120,5 +125,6 @@ def inicio(request):
     contexto = {"secciones": secciones}
     if usuario.is_staff and usuario.is_superuser:
         contexto["resumen"] = resumen_produccion()
+        contexto["reportes_hoy"] = ReporteDiario.objects.filter(fecha=localdate()).count()
 
     return render(request, "panel/inicio.html", contexto)

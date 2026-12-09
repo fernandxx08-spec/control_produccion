@@ -1,0 +1,40 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Reportes diarios de producción{% endblock %}
+
+{% block contenido %}
+  <nav class="alistamiento-nav" aria-label="Reportes de producción">
+    <a href="{% url 'inicio' %}">Inicio</a>
+    <a href="{% url 'reportes:diario' %}" aria-current="page">Reportes diarios</a>
+  </nav>
+
+  <div class="panel-cabecera alistamiento-titulo"><h1>Reportes diarios de producción</h1></div>
+  <section class="alistamiento-caja alistamiento-tablero">
+    {% include "panel/fecha_reporte.html" %}
+    {% if fecha %}
+      <div class="panel-cabecera alistamiento-titulo">
+        <h2>Reportes del {{ fecha|date:"d/m/Y" }}</h2>
+        {% if reportes %}
+          <a class="boton-admin" href="{% url 'reportes:pdf_diario' %}?fecha={{ fecha|date:'Y-m-d' }}">Descargar PDF diario</a>
+        {% endif %}
+      </div>
+      {% if reportes %}
+        <div class="alistamiento-tabla">
+          <table>
+            <thead><tr><th scope="col">Etapa</th><th scope="col">Responsable</th><th scope="col">Trabajo realizado</th></tr></thead>
+            <tbody>
+              {% for reporte in reportes %}
+                <tr>
+                  <td>{{ reporte.get_etapa_display }}</td>
+                  <td>{{ reporte.autor.get_full_name|default:reporte.autor.get_username }}</td>
+                  <td>{{ reporte.detalle|linebreaksbr }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p>Todavía no hay reportes para este día.</p>
+      {% endif %}
+    {% endif %}
+  </section>
+{% endblock %}
